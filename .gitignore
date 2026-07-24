@@ -18,6 +18,7 @@ CLAUDE.md
 
 # Skill lockfile (local)
 skills-lock.json
+.superpowers/
 
 # Generated MindMap stress-test packages are kept locally and can be recreated.
 test-fixtures/*.zip

@@ -550,3 +550,20 @@ generated page and saved standalone HTML therefore stay self-contained.
   `git diff --check`.
 - User interaction verification on the local `file://` page passed on
   2026-07-24 for the complete approved V3.97–V3.99 plan.
+
+## Approved V4.00–V4.01 Design (Implementation Pending)
+
+- The approved design is recorded in
+  `docs/superpowers/specs/2026-07-24-mindmap-v4-00-v4-01-design.md`.
+- V4.00 adds four mouse-relative directional selection shortcuts, removes
+  Timeline Lines from ordinary marquee while retaining them in Alt+marquee,
+  cycles border colors 15/16 with `Alt+'`, resizes selected Lines or Areas as
+  groups, and adds Shift-axis Area movement.
+- V4.01 replaces the framed Area navigation toast with 28 px borderless,
+  per-Area colored lines that fade after 4 seconds; changes new Floating Text
+  defaults to `หัวข้อ` / `คำอธิบาย...`; and makes Node title and Description
+  editable as synchronized Rich Text inside the Node Note dialog.
+- Area insert-space behavior and structural Area/Timeline-Line coupling are
+  intentionally deferred. Areas and Timeline Lines remain independent objects.
+- Implement and user-verify V4.00 before starting V4.01. Preserve
+  `mindmap-project formatVersion: 1`.
