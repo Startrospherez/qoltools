@@ -1,18 +1,18 @@
-# MindMap V4.00–V4.01 Design
+# MindMap V4.00–V4.02 Micro-release Design
 
 ## Goal
 
-Extend the user-verified V3.99 MindMap in two reversible releases. V4.00
-improves large-map selection and grouped geometry editing. V4.01 improves Area
-context after navigation, new Floating Text defaults, and two-way Node metadata
-editing from the Note dialog.
+Extend the user-verified V3.99 MindMap in three token-safe, reversible
+micro-releases. V4.00 improves large-map selection. V4.01 adds grouped geometry
+editing. V4.02 improves Area context after navigation, new Floating Text
+defaults, and two-way Node metadata editing from the Note dialog.
 
 The releases do not implement Area insert-space behavior and do not create a
 structural relationship between Areas and Timeline Lines. Both remain
 independent annotation objects. Existing `mindmap-project formatVersion: 1`
 files remain compatible.
 
-## V4.00: Directional selection and grouped geometry
+## V4.00: Directional selection
 
 ### Directional selection
 
@@ -73,6 +73,8 @@ by marquee.
 The ordinary and Alt marquee paths share one candidate collector so later
 changes cannot make their Node/image/Text overlap behavior diverge.
 
+## V4.01: Grouped geometry
+
 ### Group resize for Timeline Lines
 
 Only the primary Timeline Line displays endpoint handles. When more than one
@@ -127,7 +129,7 @@ pointer handling stays pending until the movement threshold is known:
 One completed movement creates one Undo/Redo activity. Escape or window blur
 restores the full selection geometry snapshot.
 
-## V4.01: Navigation context and editable metadata
+## V4.02: Navigation context and editable metadata
 
 ### Area context after Node navigation
 
@@ -214,21 +216,22 @@ V4.00 updates the Info dialog's Advanced and Hotkeys sections with:
 - The four directional selection shortcuts and their Shift-add variants.
 - Ordinary marquee versus Alt+marquee behavior.
 - `Alt+'` color 15/16 cycling.
-- Group Line/Area resize and Shift-axis Area movement.
 
-V4.01 updates the Node Note and navigation explanations without removing
+V4.01 adds Group Line/Area resize and Shift-axis Area movement to the Advanced
+section. V4.02 updates the Node Note and navigation explanations without removing
 existing credits or `© 2026 Chetphanu Sutadharo`.
 
 ## Implementation sequence
 
 1. Implement and verify V4.00 against the V3.99 baseline.
-2. Ask the user to test selection, grouped geometry, shortcuts, and Undo/Redo
+2. Ask the user to test directional/marquee selection and color shortcuts
    on the local `file://` page.
 3. Update `HANDOFF.md`, commit, and push the verified V4.00 release.
-4. Implement and verify V4.01 on that baseline.
-5. Ask the user to test navigation context, Floating Text creation, two-way
-   Node metadata editing, Find, and Undo/Redo.
-6. Update `HANDOFF.md`, commit, and push the verified V4.01 release.
+4. Implement and verify V4.01 grouped geometry on that baseline, then ask the
+   user to test it before updating `HANDOFF.md`, committing, and pushing.
+5. Implement and verify V4.02 on the verified V4.01 baseline.
+6. Ask the user to test navigation context, Floating Text creation, two-way
+   Node metadata editing, Find, and Undo/Redo before final commit and push.
 
 ## Verification
 
@@ -251,6 +254,9 @@ V4.00 automated checks cover:
 - Ordinary, Shift, Alt, and Shift+Alt marquee variants.
 - Direct Alt-drag duplicate regression.
 - Palette 15/16 cycling.
+
+V4.01 automated checks cover:
+
 - Parallel and mixed-orientation Line group resize, Snap, minimum length,
   cancel, and single-activity Undo/Redo.
 - Area edge/corner group resize, minimum size, Snap, cancel, and

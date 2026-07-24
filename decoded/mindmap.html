@@ -2,7 +2,7 @@
 <html lang="th"><head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MindMap V3.99</title>
+<title>MindMap V4.00</title>
     <style>
         :root {
             /* สีที่ลงบน Board ต้องคงตระกูลเดิม แม้สลับปุ่ม 🎨 ภายหลัง */
@@ -261,7 +261,7 @@
     </div>
     <div id="about-ui" role="dialog" aria-modal="true" aria-labelledby="about-title" onclick="if(event.target===this)window.closeAbout()">
         <div class="about-card">
-            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V3.99</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.00</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
             <!-- MINDMAP_INFO_CONTENT -->
         </div>
     </div>
@@ -446,7 +446,7 @@
         }
 
         // Marquee variables
-        let isAddSel = false;
+        let isAddSel = false, marqueeIncludesLines = false;
         let preSelectionKeys = new Set();
 
         let crDrag = false, crResize = false, crPx, crPy, crW, crH, crL, crT;
@@ -1437,7 +1437,7 @@
                 assets.push({ assetId: asset.assetId, originalPath, thumbnailPath, mimeType: asset.mimeType, thumbnailMimeType: thumb && thumb.mimeType || 'image/png', checksum: asset.checksum, originalName: asset.originalName || '' });
                 zip.file(originalPath, asset.blob); if(thumb && thumb.blob) zip.file(thumbnailPath, thumb.blob);
             }
-            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '3.99', createdAt: new Date().toISOString(), assets: assets };
+            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.00', createdAt: new Date().toISOString(), assets: assets };
             zip.file('manifest.json', JSON.stringify(manifest, null, 2));
             zip.file('mindmap.json', JSON.stringify(state));
             return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
@@ -1527,7 +1527,8 @@
             if(i<10) ak = i.toString(); else if(i===10) ak = "0"; else if(i===11) ak = "-"; else if(i===12) ak = "="; else if(i===13) ak = "["; else if(i===14) ak = "]"; else if(i===15) ak = ";"; else if(i===16) ak = "'";
             cHtml += '<button class="c" style="background:var(--c' + i + ')" onmousedown="event.preventDefault()" onclick="setCol(\'bg\',' + i + ')"></button>';
             r2 += '<button class="c" style="color:var(--c' + i + ');background:transparent;font-family:sans-serif;" onmousedown="event.preventDefault()" onclick="setCol(\'fg\',' + i + ')">' + ak + '</button>';
-            r3 += '<button class="c" style="border:3px solid var(--c' + i + ');background:var(--nb,rgb(255,255,255));color:var(--fg);font-size:10px;" onmousedown="event.preventDefault()" onclick="setCol(\'bd\',' + i + ')" title="Alt+' + ak + '"></button>';
+            let borderTitle = i === 15 ? 'คลิกเพื่อใช้สีกรอบ 15 (Alt+; ใช้เลือกวัตถุด้านบน)' : (i === 16 ? "Alt+' สลับสีกรอบ 15/16" : 'Alt+' + ak);
+            r3 += '<button class="c" style="border:3px solid var(--c' + i + ');background:var(--nb,rgb(255,255,255));color:var(--fg);font-size:10px;" onmousedown="event.preventDefault()" onclick="setCol(\'bd\',' + i + ')" title="' + borderTitle + '"></button>';
         }
         cHtml += '<button class="c" onmousedown="event.preventDefault()" onclick="setCol(\'bg\',0)">\\</button></div>'; r2 += '<button class="c" onmousedown="event.preventDefault()" onclick="setCol(\'fg\',0)">\\</button></div>'; r3 += '<button class="c" style="font-size:10px;" onmousedown="event.preventDefault()" onclick="setCol(\'bd\',0)">\\</button></div>';
         document.getElementById('mm-colors').innerHTML = cHtml + r2 + r3;
@@ -1563,6 +1564,23 @@
             });
             window.doSaveState();
         };
+
+        function appliedColorShortcutIndex() {
+            let primary = primarySelection(), value = '';
+            if(primary && primary.kind === 'node') {
+                let node = document.getElementById(primary.id);
+                if(node) value = node.style.getPropertyValue('--n-bd') || node.style.borderColor;
+            } else if(primary && primary.kind === 'line') {
+                let line = annotations.lines.find(item => item.id === primary.id); value = line ? line.color : '';
+            } else if(primary && primary.kind === 'text') {
+                let text = annotations.texts.find(item => item.id === primary.id); value = text ? text.color : '';
+            } else if(primary && primary.kind === 'area') {
+                let area = annotations.areas.find(item => item.id === primary.id); value = area ? area.color : '';
+            }
+            let match = String(value || '').match(/--(?:normal|highlight)-c(15|16)\b|--c(15|16)\b/);
+            return match ? Number(match[1] || match[2]) : 0;
+        }
+        window.cycleBorderColor1516 = function() { window.setCol('bd', appliedColorShortcutIndex() === 15 ? 16 : 15); };
 
         window.setShape = function(s) { let sels = nodes.filter(n => n.classList.contains('sel')); if(sels.length === 0) return window.showToast('⚠️ โปรดเลือกกล่องก่อนครับ'); sels.forEach(n => { n.dataset.shape = s; }); window.doSaveState(); updateAll(); };
 
@@ -1925,6 +1943,42 @@
         function scheduleNodeDrag(pointerEvent) { pendingDragPointer = { clientX:pointerEvent.clientX, clientY:pointerEvent.clientY, shiftKey:pointerEvent.shiftKey }; if(dragRenderFrame === null) dragRenderFrame = requestAnimationFrame(applyPendingNodeDrag); }
         function flushPendingNodeDrag() { if(dragRenderFrame !== null) { cancelAnimationFrame(dragRenderFrame); dragRenderFrame = null; } if(pendingDragPointer) applyPendingNodeDrag(); }
         function clearSel() { editingAnnotationTextId = null; clearSelectionRegistry(); }
+        function selectableBoundsCandidates() {
+            let candidates = [];
+            nodes.forEach(node => candidates.push({ entry:selectionEntry('node', node.id), bounds:{left:node.offsetLeft,top:node.offsetTop,right:node.offsetLeft+node.offsetWidth,bottom:node.offsetTop+node.offsetHeight} }));
+            imagePlacements.forEach(placement => { let d = placementDimensions(placement); candidates.push({ entry:selectionEntry('image', placement.id), bounds:{left:d.x,top:d.y,right:d.x+d.w,bottom:d.y+d.h} }); });
+            annotations.texts.forEach(text => { let el = b.querySelector('.annotation-text[data-annotation-text-id="' + text.id + '"]'), width = el ? el.offsetWidth : 20, height = el ? el.offsetHeight : text.fontSize * 1.8; candidates.push({ entry:selectionEntry('text', text.id), bounds:{left:text.x,top:text.y,right:text.x+width,bottom:text.y+height} }); });
+            return candidates;
+        }
+        function collectMarqueeSelection(rect, includeLines) {
+            let matches = new Map();
+            selectableBoundsCandidates().forEach(item => { if(rectanglesOverlap(item.bounds, rect)) matches.set(selectionKey(item.entry.kind, item.entry.id), item.entry); });
+            if(includeLines) annotations.lines.forEach(line => { if(segmentIntersectsRect(line.x1, line.y1, line.x2, line.y2, rect)) matches.set(selectionKey('line', line.id), selectionEntry('line', line.id)); });
+            return matches;
+        }
+        function directionalSelectionMatches(direction, x, y) {
+            let matches = [];
+            selectableBoundsCandidates().forEach(item => {
+                let bounds = item.bounds, hit = direction === 'up' ? bounds.top <= y : (direction === 'left' ? bounds.left <= x : (direction === 'down' ? bounds.bottom >= y : bounds.right >= x));
+                if(hit) matches.push(item);
+            });
+            return matches;
+        }
+        function distanceFromBoundsCenterSq(bounds, x, y) { let dx = (bounds.left + bounds.right) / 2 - x, dy = (bounds.top + bounds.bottom) / 2 - y; return dx * dx + dy * dy; }
+        function activeElementBlocksCanvasShortcut() { let active = document.activeElement; return !!(active && (active.isContentEditable || active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')); }
+        window.selectFromPointerDirection = function(direction, additive) {
+            if(activeElementBlocksCanvasShortcut()) return;
+            if(!lastCanvasPointer) { window.showToast('ℹ️ วางเมาส์บน Canvas ก่อนใช้คีย์เลือกทิศทาง'); return; }
+            let x = (lastCanvasPointer.x - cx) / zoom, y = (lastCanvasPointer.y - cy) / zoom, matches = directionalSelectionMatches(direction, x, y), previousPrimary = selectionRegistry.primary;
+            if(!additive) selectionRegistry.items.clear();
+            matches.forEach(item => selectionRegistry.items.set(selectionKey(item.entry.kind, item.entry.id), item.entry));
+            if(additive && previousPrimary && selectionRegistry.items.has(previousPrimary)) selectionRegistry.primary = previousPrimary;
+            else if(matches.length) {
+                matches.sort((a, b) => distanceFromBoundsCenterSq(a.bounds, x, y) - distanceFromBoundsCenterSq(b.bounds, x, y));
+                selectionRegistry.primary = selectionKey(matches[0].entry.kind, matches[0].entry.id);
+            } else if(!additive) selectionRegistry.primary = null;
+            syncSelectionVisuals();
+        };
 
         window.addEventListener('wheel', function(e) {
             if(e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#zoom-status')) return;
@@ -1942,7 +1996,7 @@
                 e.preventDefault(); e.stopPropagation(); clearSel(); startAreaCreation(e);
             }
             else if(e.button === 0) { 
-                isSel = true; isAddSel = e.shiftKey; if(!isAddSel) clearSel(); preSelectionKeys = new Set(selectionRegistry.items.keys()); sx = (e.clientX - cx) / zoom; sy = (e.clientY - cy) / zoom; sb.style.left = sx + 'px'; sb.style.top = sy + 'px'; sb.style.width = '0px'; sb.style.height = '0px'; sb.style.display = 'block';
+                isSel = true; isAddSel = e.shiftKey; marqueeIncludesLines = e.altKey; if(!isAddSel) clearSel(); preSelectionKeys = new Set(selectionRegistry.items.keys()); sx = (e.clientX - cx) / zoom; sy = (e.clientY - cy) / zoom; sb.style.left = sx + 'px'; sb.style.top = sy + 'px'; sb.style.width = '0px'; sb.style.height = '0px'; sb.style.display = 'block';
                 document.body.style.userSelect = 'none';
             }
         });
@@ -1950,19 +2004,15 @@
         window.addEventListener('contextmenu', function(e) { if(!e.target.closest('.n') && !e.target.closest('.mb') && !e.target.closest('.connector-route-label') && !e.target.closest('.junction-mini-tools')) e.preventDefault(); });
 
         window.addEventListener('mousemove', function(e) {
-            lastCanvasPointer = { x: e.clientX, y: e.clientY };
+            if(e.target && e.target.nodeType === 1 && (e.target === b || b.contains(e.target)) && !e.target.closest('.sys-ui, #find-ui, #cropUI, #node-note-ui, #about-ui, #image-detail-ui, #float-ui-btn, #about-btn, #zoom-status')) lastCanvasPointer = { x: e.clientX, y: e.clientY };
             if(crDrag) { let cb = document.getElementById('cropBox'); cb.style.left = (crL + e.clientX - crPx) + 'px'; cb.style.top = (crT + e.clientY - crPy) + 'px'; return; }
             if(crResize) { let cb = document.getElementById('cropBox'); let nw = Math.max(50, crW + e.clientX - crPx); let nh = Math.max(50, crH + e.clientY - crPy); if(currentCropRatio) nh = nw / currentCropRatio; cb.style.width = nw + 'px'; cb.style.height = nh + 'px'; return; }
             
             if(drag) { px = e.clientX; py = e.clientY; scheduleNodeDrag(e); }
             else if(isPan) { cx += e.clientX - px; cy += e.clientY - py; px = e.clientX; py = e.clientY; if(fitRestoreView) fitRestoreView.wasPanned = true; updateTransform(); }
             else if(isSel) {
-                let nx = (e.clientX - cx) / zoom, ny = (e.clientY - cy) / zoom, rx = Math.min(sx, nx), ry = Math.min(sy, ny), rw = Math.abs(nx - sx), rh = Math.abs(ny - sy), rect = {left:rx,top:ry,right:rx+rw,bottom:ry+rh}, next = new Map();
+                let nx = (e.clientX - cx) / zoom, ny = (e.clientY - cy) / zoom, rx = Math.min(sx, nx), ry = Math.min(sy, ny), rw = Math.abs(nx - sx), rh = Math.abs(ny - sy), rect = {left:rx,top:ry,right:rx+rw,bottom:ry+rh}, next = collectMarqueeSelection(rect, marqueeIncludesLines);
                 if(isAddSel) preSelectionKeys.forEach(key => { let entry = selectionRegistry.items.get(key); if(entry) next.set(key, entry); });
-                nodes.forEach(node => { let bounds = {left:node.offsetLeft,top:node.offsetTop,right:node.offsetLeft+node.offsetWidth,bottom:node.offsetTop+node.offsetHeight}; if(rectanglesOverlap(bounds, rect)) next.set(selectionKey('node', node.id), selectionEntry('node', node.id)); });
-                imagePlacements.forEach(placement => { let d = placementDimensions(placement), bounds = {left:d.x,top:d.y,right:d.x+d.w,bottom:d.y+d.h}; if(rectanglesOverlap(bounds, rect)) next.set(selectionKey('image', placement.id), selectionEntry('image', placement.id)); });
-                annotations.lines.forEach(line => { if(segmentIntersectsRect(line.x1,line.y1,line.x2,line.y2,rect)) next.set(selectionKey('line', line.id), selectionEntry('line', line.id)); });
-                annotations.texts.forEach(text => { let el = b.querySelector('.annotation-text[data-annotation-text-id="' + text.id + '"]'), width = el ? el.offsetWidth : 20, height = el ? el.offsetHeight : text.fontSize * 1.8, bounds = {left:text.x,top:text.y,right:text.x+width,bottom:text.y+height}; if(rectanglesOverlap(bounds, rect)) next.set(selectionKey('text', text.id), selectionEntry('text', text.id)); });
                 selectionRegistry.items = next; if(selectionRegistry.primary && !next.has(selectionRegistry.primary)) selectionRegistry.primary = next.size ? Array.from(next.keys()).pop() : null; if(!selectionRegistry.primary && next.size) selectionRegistry.primary = Array.from(next.keys()).pop(); syncSelectionVisuals();
                 sb.style.left = rx + 'px'; sb.style.top = ry + 'px'; sb.style.width = rw + 'px'; sb.style.height = rh + 'px';
             }
@@ -1972,7 +2022,7 @@
             document.body.style.userSelect = '';
             if(crDrag) crDrag = false; if(crResize) crResize = false;
             if(drag) { flushPendingNodeDrag(); drag.style.cursor = 'grab'; dragStartPos.forEach(p => p.node.classList.remove('snap-dragging')); let changed = dragPositionChanged(); drag = null; dragAnchorKind = null; dragConnectorLines = []; dragStartPos = []; dragImageStartPos = []; dragAnnotationStartPos = []; renderImageLayer(); renderAreas(); renderAnnotations(); renderAnnotationTexts(); if(changed) window.doSaveState(); isMoved = false; }
-            isPan = false; isSel = false; document.body.style.cursor = 'default'; sb.style.display = 'none'; if(!editingConnectorRouteLabel) renderConnectorRouteLabels(); renderJunctionMiniTools();
+            isPan = false; isSel = false; marqueeIncludesLines = false; document.body.style.cursor = 'default'; sb.style.display = 'none'; if(!editingConnectorRouteLabel) renderConnectorRouteLabels(); renderJunctionMiniTools();
         });
 
         window.addEventListener('dblclick', function(e) {
@@ -2086,6 +2136,9 @@
             }
             if(e.altKey || (e.getModifierState && e.getModifierState('AltGraph'))) {
                 let c = e.code;
+                let directional = { Semicolon:'up', Comma:'left', Period:'down', Slash:'right' };
+                if(directional[c]) { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.selectFromPointerDirection(directional[c], e.shiftKey); return; }
+                if(c === 'Quote') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.cycleBorderColor1516(); return; }
                 if(c === 'KeyS') { e.preventDefault(); window.saveFileHTML(); }
                 if(c === 'KeyB') { e.preventDefault(); window.copyBookmark(); }
                 if(c === 'KeyR') { e.preventDefault(); window.toggleFitView(); }
@@ -2099,8 +2152,8 @@
                 if(c === 'KeyP') { e.preventDefault(); window.doAlign('r'); }
                 if(c === 'KeyK') { e.preventDefault(); window.doDist('x'); }
                 if(c === 'KeyL') { e.preventDefault(); window.doDist('y'); }
-                let i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'Semicolon', 'Quote', 'Backslash'].indexOf(c);
-                if(i > -1) { e.preventDefault(); window.setCol('bd', i === 16 ? 0 : (i + 1)); }
+                let borderShortcuts = { Digit1:1, Digit2:2, Digit3:3, Digit4:4, Digit5:5, Digit6:6, Digit7:7, Digit8:8, Digit9:9, Digit0:10, Minus:11, Equal:12, BracketLeft:13, BracketRight:14, Backslash:0 };
+                if(Object.prototype.hasOwnProperty.call(borderShortcuts, c)) { e.preventDefault(); window.setCol('bd', borderShortcuts[c]); }
             }
         });
 

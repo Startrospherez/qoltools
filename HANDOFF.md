@@ -551,19 +551,38 @@ generated page and saved standalone HTML therefore stay self-contained.
 - User interaction verification on the local `file://` page passed on
   2026-07-24 for the complete approved V3.97–V3.99 plan.
 
-## Approved V4.00–V4.01 Design (Implementation Pending)
+## Approved V4.00–V4.02 Micro-release Design
 
 - The approved design is recorded in
-  `docs/superpowers/specs/2026-07-24-mindmap-v4-00-v4-01-design.md`.
+  `docs/superpowers/specs/2026-07-24-mindmap-v4-00-v4-02-design.md`.
 - V4.00 adds four mouse-relative directional selection shortcuts, removes
   Timeline Lines from ordinary marquee while retaining them in Alt+marquee,
-  cycles border colors 15/16 with `Alt+'`, resizes selected Lines or Areas as
-  groups, and adds Shift-axis Area movement.
-- V4.01 replaces the framed Area navigation toast with 28 px borderless,
+  and cycles border colors 15/16 with `Alt+'`.
+- V4.01 resizes selected Lines or Areas as groups and adds Shift-axis Area
+  movement.
+- V4.02 replaces the framed Area navigation toast with 28 px borderless,
   per-Area colored lines that fade after 4 seconds; changes new Floating Text
   defaults to `หัวข้อ` / `คำอธิบาย...`; and makes Node title and Description
   editable as synchronized Rich Text inside the Node Note dialog.
 - Area insert-space behavior and structural Area/Timeline-Line coupling are
   intentionally deferred. Areas and Timeline Lines remain independent objects.
-- Implement and user-verify V4.00 before starting V4.01. Preserve
+- Implement and user-verify each micro-release before starting the next. Preserve
   `mindmap-project formatVersion: 1`.
+
+## V4.00 Directional Selection (Automated Verified; User Check Pending)
+
+- `Alt+;`, `Alt+,`, `Alt+.`, and `Alt+/` select Node/image/Floating Text above,
+  left, below, or right of the most recent Canvas pointer. Adding Shift keeps
+  the prior selection.
+- Ordinary marquee no longer captures Timeline Lines. Alt+marquee from empty
+  Canvas includes intersecting Timeline Lines; direct Alt-drag on an Object
+  still duplicates it.
+- `Alt+'` now cycles border colors 15 and 16. Color 15 remains available by
+  clicking its palette control.
+- MindMap now displays V4.00 and Project ZIP manifests report app version
+  `4.00`; project `formatVersion` remains 1.
+- Source/generated/harness inline JavaScript parsing and `git diff --check`
+  pass. The full localhost harness passed every correctness check with exactly
+  1,000 regular Nodes and 975 connectors, including all V4.00 keyboard and
+  marquee paths. One background paint was throttled, so its timing status was
+  `PARTIAL`; no correctness check failed.

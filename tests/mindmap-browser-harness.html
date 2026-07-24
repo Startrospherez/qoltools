@@ -495,11 +495,11 @@
       });
     }
 
-    function marquee(win, left, top, right, bottom, shiftKey = false) {
+    function marquee(win, left, top, right, bottom, shiftKey = false, altKey = false) {
       const canvas = win.document.getElementById('b');
-      mouse(win, canvas, 'mousedown', left, top, { shiftKey });
-      mouse(win, canvas, 'mousemove', right, bottom, { shiftKey });
-      mouse(win, canvas, 'mouseup', right, bottom, { shiftKey });
+      mouse(win, canvas, 'mousedown', left, top, { shiftKey, altKey });
+      mouse(win, canvas, 'mousemove', right, bottom, { shiftKey, altKey });
+      mouse(win, canvas, 'mouseup', right, bottom, { shiftKey, altKey });
     }
 
     function canvasBoundsToScreen(win, ids) {
@@ -845,8 +845,12 @@
       mouse(win, canvas, 'mousedown', 260, 260);
       documentMouse(win, 'mousemove', 390, 390);
       documentMouse(win, 'mouseup', 390, 390);
-      const marquee = win.eval(`({line:isSelected('line',${JSON.stringify(setup.lineId)}),text:isSelected('text',${JSON.stringify(setup.textId)}),area:isSelected('area',${JSON.stringify(setup.areaId)})})`);
-      assertion(report, 'marquee selects intersecting Timeline Line and Floating Text but not Area outside Area mode', marquee.line && marquee.text && !marquee.area, JSON.stringify(marquee));
+      const ordinaryMarquee = win.eval(`({line:isSelected('line',${JSON.stringify(setup.lineId)}),text:isSelected('text',${JSON.stringify(setup.textId)}),area:isSelected('area',${JSON.stringify(setup.areaId)})})`);
+      assertion(report, 'ordinary marquee selects Floating Text without Timeline Line or Area', !ordinaryMarquee.line && ordinaryMarquee.text && !ordinaryMarquee.area, JSON.stringify(ordinaryMarquee));
+      win.eval('clearSel()');
+      marquee(win, 260, 260, 390, 390, false, true);
+      const altMarquee = win.eval(`({line:isSelected('line',${JSON.stringify(setup.lineId)}),text:isSelected('text',${JSON.stringify(setup.textId)}),area:isSelected('area',${JSON.stringify(setup.areaId)})})`);
+      assertion(report, 'Alt+marquee adds intersecting Timeline Line while Area remains excluded', altMarquee.line && altMarquee.text && !altMarquee.area, JSON.stringify(altMarquee));
 
       win.eval(`clearSel(); replaceSelection('node','n20'); addSelection('image',${JSON.stringify(setup.imageId)}); addSelection('line',${JSON.stringify(setup.lineId)}); addSelection('text',${JSON.stringify(setup.textId)}); snapGrid=false;`);
       const dragBefore = win.eval(`({node:selectionObjectBounds(selectionEntry('node','n20')),image:selectionObjectBounds(selectionEntry('image',${JSON.stringify(setup.imageId)})),line:selectionObjectBounds(selectionEntry('line',${JSON.stringify(setup.lineId)})),text:selectionObjectBounds(selectionEntry('text',${JSON.stringify(setup.textId)}))})`);
@@ -1031,6 +1035,39 @@
       if (win.eval('areaEditMode')) win.toggleAreaMode();
     }
 
+    async function runV400SelectionChecks(win, report) {
+      progress('11/11 ทดสอบ V4.00: Directional Selection, Alt+marquee และสี 15/16');
+      win.eval(`clearSel(); if(areaEditMode) window.toggleAreaMode(); cx=0;cy=0;zoom=1;updateTransform();document.activeElement&&document.activeElement.blur();lastCanvasPointer={x:4800,y:4800};`);
+      const shortcuts = [
+        { code:'Semicolon', key:';', direction:'up' },
+        { code:'Comma', key:',', direction:'left' },
+        { code:'Period', key:'.', direction:'down' },
+        { code:'Slash', key:'/', direction:'right' },
+      ];
+      const results = [];
+      shortcuts.forEach(shortcut => {
+        win.dispatchEvent(new win.KeyboardEvent('keydown', { key:shortcut.key, code:shortcut.code, altKey:true, bubbles:true, cancelable:true }));
+        results.push(win.eval(`({direction:${JSON.stringify(shortcut.direction)},selected:selectedEntries().length,expected:directionalSelectionMatches(${JSON.stringify(shortcut.direction)},4800,4800).length,kinds:Array.from(new Set(selectedEntries().map(entry=>entry.kind)))})`));
+      });
+      assertion(report, 'Alt+; , . / replace selection with every eligible object in the matching direction and exclude Lines/Areas', results.every(result => result.selected === result.expected && result.selected > 0 && result.kinds.every(kind => ['node','image','text'].includes(kind))), JSON.stringify(results));
+
+      const lineId = win.eval(`annotations.lines[0]&&annotations.lines[0].id`);
+      win.eval(`clearSel();addSelection('line',${JSON.stringify(lineId)});lastCanvasPointer={x:4800,y:4800};`);
+      win.dispatchEvent(new win.KeyboardEvent('keydown', { key:'/', code:'Slash', altKey:true, shiftKey:true, bubbles:true, cancelable:true }));
+      const additive = win.eval(`({line:isSelected('line',${JSON.stringify(lineId)}),selected:selectedEntries().length,eligible:directionalSelectionMatches('right',4800,4800).length})`);
+      assertion(report, 'Shift+direction keeps the previous selection and adds directional objects', additive.line && additive.selected === additive.eligible + 1, JSON.stringify(additive));
+
+      win.eval(`clearSel();replaceSelection('node','n40');bd.classList.remove('hl-mode');window.setCol('bd',15);`);
+      win.dispatchEvent(new win.KeyboardEvent('keydown', { key:"'", code:'Quote', altKey:true, bubbles:true, cancelable:true }));
+      const firstCycle = win.eval(`document.getElementById('n40').style.getPropertyValue('--n-bd')`);
+      win.dispatchEvent(new win.KeyboardEvent('keydown', { key:"'", code:'Quote', altKey:true, bubbles:true, cancelable:true }));
+      const secondCycle = win.eval(`document.getElementById('n40').style.getPropertyValue('--n-bd')`);
+      assertion(report, "Alt+' cycles border color 15 to 16 and back to 15", firstCycle === 'var(--normal-c16)' && secondCycle === 'var(--normal-c15)', JSON.stringify({firstCycle,secondCycle}));
+
+      const helpText = win.document.querySelector('#about-ui .about-card').textContent;
+      assertion(report, 'V4.00 Help documents directional selection, Alt+marquee, and the revised color shortcut', helpText.includes('Alt + ; / , / . / /') || (helpText.includes('เลือกด้านบน') && helpText.includes('Timeline Line') && helpText.includes('สลับสี 15/16')));
+    }
+
     async function runBenchmark() {
       let report;
       try {
@@ -1065,6 +1102,7 @@
         await runV397UnifiedSelectionChecks(win, report);
         await runV398AreaMetadataChecks(win, report);
         await runV399RefinementChecks(win, report);
+        await runV400SelectionChecks(win, report);
         report.paintFallbacks = paintFallbackCount;
         report.throttledPaints = throttledPaintCount;
         report.overall = paintFallbackCount > 0 || throttledPaintCount > 0 ? 'PARTIAL' : 'PASS';
