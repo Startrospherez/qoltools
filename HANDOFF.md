@@ -560,7 +560,7 @@ generated page and saved standalone HTML therefore stay self-contained.
   and cycles border colors 15/16 with `Alt+'`.
 - V4.01 resizes selected Lines or Areas as groups and adds Shift-axis Area
   movement.
-- V4.02 replaces the framed Area navigation toast with 28 px borderless,
+- V4.02 replaces the framed Area navigation toast with 40 px borderless,
   per-Area colored lines that fade after 4 seconds; changes new Floating Text
   defaults to `หัวข้อ` / `คำอธิบาย...`; and makes Node title and Description
   editable as synchronized Rich Text inside the Node Note dialog.
@@ -612,3 +612,35 @@ generated page and saved standalone HTML therefore stay self-contained.
   movement, and one-activity Undo/Redo. The run reported `PASS` with zero
   paint fallbacks and zero throttled paints.
 - User interaction verification on the local page passed on 2026-07-26.
+
+## V4.02 Navigation Context and Editable Metadata (Automated and User Verified)
+
+- Node navigation replaces the framed Area pill with one borderless 40 px line
+  per distinct overlapping Area name without a text shadow. It is placed
+  between the target Node and the lower navigation toast when space permits,
+  and fades after 4 seconds.
+- Newly created Floating Text now starts with `หัวข้อ` and `คำอธิบาย...`;
+  existing Floating Text remains unchanged.
+- The Node Note dialog exposes Rich Text title and Description fields. Input is
+  synchronized immediately to the Node, connected geometry is updated through
+  a targeted animation frame, and title/Description/Note edits share the
+  existing 500 ms history debounce.
+- MindMap hotkeys and Canvas actions remain suppressed while a Node or Area
+  Note dialog is open. No persisted fields or project migration are added.
+- MindMap now displays V4.02 and Project ZIP manifests report app version
+  `4.02`; project `formatVersion` remains 1.
+- Source/generated/harness inline JavaScript parsing and `git diff --check`
+  pass. The full localhost harness completed with exactly 1,000 regular Nodes
+  and 975 connectors and no correctness failures. V4.02 checks cover distinct
+  colored Area lines, dynamic placement, four-second fade, Floating Text
+  defaults, immediate Rich Text synchronization, targeted connector updates,
+  shared debounced history, hotkey suppression, blur flush, reopen, Undo/Redo,
+  and Help content.
+- After user review, Area context text was increased from 28 px to 40 px and
+  its text shadow was removed. Line height and collision spacing were tightened
+  so two Area-name lines still fit between the navigated Node and navigation
+  toast at the standard test viewport.
+- The final automated run reported `PASS` with zero correctness failures, zero
+  paint fallbacks, and zero throttled paints.
+- User interaction verification on the local page passed on 2026-07-26 after
+  the final 40 px/no-shadow Area context adjustment.

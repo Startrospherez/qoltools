@@ -948,7 +948,7 @@
       const contextNames = win.eval(`areaNamesForNode(document.getElementById(${JSON.stringify(areaSetup.nodeId)}))`);
       win.eval(`showNodeAreaContext(document.getElementById(${JSON.stringify(areaSetup.nodeId)}))`);
       const contextToast = win.document.getElementById('area-context-toast');
-      assertion(report, 'Node navigation context lists every overlapping named Area once', contextNames.length === 2 && contextNames.includes('ยุคพุทธกาล') && contextNames.includes('พื้นที่ร่วม') && contextToast.textContent.includes('ยุคพุทธกาล · พื้นที่ร่วม'), JSON.stringify({contextNames,text:contextToast.textContent}));
+      assertion(report, 'Node navigation context lists every overlapping named Area once', contextNames.length === 2 && contextNames.includes('ยุคพุทธกาล') && contextNames.includes('พื้นที่ร่วม') && contextToast.textContent.includes('ยุคพุทธกาล') && contextToast.textContent.includes('พื้นที่ร่วม'), JSON.stringify({contextNames,text:contextToast.textContent}));
 
       const persisted = win.eval(`(() => {const state=currentMindmapState(),area=state.annotations.areas.find(item=>item.id===${JSON.stringify(areaSetup.areaId)}),roundTrip=normalizedImportState(JSON.parse(JSON.stringify(state))).annotations.areas.find(item=>item.id===${JSON.stringify(areaSetup.areaId)});return{area,roundTrip,format:MM_PROJECT_VERSION};})()`);
       assertion(report, 'Area metadata survives normalized history/JSON/Project state paths', persisted.format === 1 && JSON.stringify(persisted.area) === JSON.stringify(persisted.roundTrip) && persisted.area.note.includes('V3.98'), JSON.stringify(persisted));
@@ -1027,7 +1027,7 @@
       win.setTheme('sepia'); win.cycleMindmapTheme(); win.cycleMindmapTheme();
       await new Promise(resolve => setTimeout(resolve, 350));
       const darkCanvas = win.eval(`({canvas:b.classList.contains('canvas-dark'),viewport:document.body.classList.contains('canvas-dark-viewport'),inline:document.body.style.backgroundColor,style:document.body.getAttribute('style'),body:getComputedStyle(document.body).backgroundColor,toolbar:getComputedStyle(document.getElementById('mm-ui')).backgroundColor})`);
-      assertion(report, 'Sepia with Dark Canvas darkens the viewport outside the 20,000px Board but keeps Sepia toolbar', darkCanvas.canvas && darkCanvas.viewport && darkCanvas.body === 'rgb(24, 24, 24)' && darkCanvas.toolbar !== darkCanvas.body, JSON.stringify(darkCanvas));
+      assertion(report, 'Sepia with Dark Canvas darkens the viewport outside the 20,000px Board but keeps Sepia toolbar', darkCanvas.canvas && darkCanvas.viewport && darkCanvas.inline === 'rgb(24, 24, 24)' && darkCanvas.style.includes('important') && darkCanvas.toolbar !== darkCanvas.inline, JSON.stringify(darkCanvas));
       win.cycleMindmapTheme();
 
       const help = win.eval(`({summaries:Array.from(document.querySelectorAll('#about-ui .about-card details>summary')).map(el=>el.textContent.trim()),open:Array.from(document.querySelectorAll('#about-ui .about-card details')).filter(el=>el.open).length})`);
@@ -1134,6 +1134,68 @@
       if(win.eval('areaEditMode')) win.toggleAreaMode();
     }
 
+    async function runV402MetadataAndContextChecks(win, report) {
+      progress('13/13 ทดสอบ V4.02: Area context, Floating Text defaults และ Node Note Rich Text');
+      win.eval(`clearSel();if(areaEditMode)window.toggleAreaMode();zoom=1;const node=document.getElementById('n40'),bounds=nodeCanvasBounds(node),viewport=getUsableViewport();cx=viewport.centerX-(bounds.left+bounds.right)/2;cy=viewport.centerY-(bounds.top+bounds.bottom)/2;updateTransform();`);
+      const contextSetup = win.eval(`(() => {
+        const node=document.getElementById('n40'),b=nodeCanvasBounds(node);
+        const first={id:newId('annotation_area'),x:b.left-30,y:b.top-30,w:b.right-b.left+60,h:b.bottom-b.top+60,color:'var(--normal-c8)',opacity:.1,name:'เขตสีส้ม',description:'',note:'',fontSize:28};
+        const duplicate={...first,id:newId('annotation_area'),color:'var(--normal-c3)'};
+        const second={...first,id:newId('annotation_area'),color:'var(--normal-c10)',name:'เขตสีน้ำเงิน'};
+        annotations.areas.push(first,duplicate,second);renderAreas();window.showToast('🧭 ไปยัง node ที่เชื่อมอยู่');showNodeAreaContext(node);
+        return {ids:[first.id,duplicate.id,second.id]};
+      })()`);
+      await nextPaint(win);
+      const context = win.eval(`(() => {const node=document.getElementById('n40'),toast=document.getElementById('area-context-toast'),nav=document.getElementById('sys-toast'),lines=Array.from(toast.children);return{names:lines.map(line=>line.textContent),colors:lines.map(line=>line.style.color),font:getComputedStyle(toast).fontSize,background:getComputedStyle(toast).backgroundColor,border:getComputedStyle(toast).borderStyle,top:toast.getBoundingClientRect().top,bottom:toast.getBoundingClientRect().bottom,nodeBottom:node.getBoundingClientRect().bottom,navTop:nav.getBoundingClientRect().top,opacity:getComputedStyle(toast).opacity};})()`);
+      assertion(report, 'Area navigation context renders distinct names as separate 40px borderless Area-coloured lines without shadow', JSON.stringify(context.names)===JSON.stringify(['เขตสีส้ม','เขตสีน้ำเงิน'])&&context.colors[0]==='var(--normal-c8)'&&context.colors[1]==='var(--normal-c10)'&&context.font==='40px'&&context.background==='rgba(0, 0, 0, 0)'&&context.border==='none'&&win.eval(`getComputedStyle(document.querySelector('#area-context-toast>div')).textShadow`)==='none', JSON.stringify(context));
+      assertion(report, 'Area context is positioned between the navigated Node and lower navigation toast when space exists', context.top>context.nodeBottom&&context.bottom<context.navTop, JSON.stringify(context));
+      await delay(4100);
+      const fadedContextOpacity = win.document.getElementById('area-context-toast').style.opacity;
+      assertion(report, 'Area navigation context begins fading after four seconds', fadedContextOpacity==='0', fadedContextOpacity);
+
+      win.addAnnotationText();
+      const floatingDefault = win.eval(`cloneMindmapState(annotations.texts[annotations.texts.length-1])`);
+      assertion(report, 'new Floating Text uses only the approved title and Description defaults', floatingDefault.text==='หัวข้อ'&&floatingDefault.description==='คำอธิบาย...', JSON.stringify(floatingDefault));
+
+      const nodeId = 'n40';
+      const noteBefore = win.eval(`(() => {const node=document.getElementById(${JSON.stringify(nodeId)}),line=document.querySelector('#s line[data-n1="${nodeId}"],#s line[data-n2="${nodeId}"]');return{step:curStep,title:node.querySelector('.nt').innerHTML,description:node.querySelector('.nd').innerHTML,note:node.dataset.note||'',lineId:line&&line.id,geometry:line&&connectorGeometryForHarness(line)};function connectorGeometryForHarness(line){return['x1','y1','x2','y2'].map(name=>line.getAttribute(name)).join(',')}})()`);
+      win.openNodeNote(nodeId);
+      const dialogInitial = win.eval(`({title:document.getElementById('node-note-title').innerHTML,description:document.getElementById('node-note-desc').innerHTML,editable:document.getElementById('node-note-title').isContentEditable&&document.getElementById('node-note-desc').isContentEditable})`);
+      assertion(report, 'Node Note opens editable Rich Text fields from current Node innerHTML', dialogInitial.editable&&dialogInitial.title===noteBefore.title&&dialogInitial.description===noteBefore.description, JSON.stringify({dialogInitial,noteBefore}));
+      win.eval(`(() => {
+        const title=document.getElementById('node-note-title'),description=document.getElementById('node-note-desc'),note=document.getElementById('node-note-input');
+        title.innerHTML='<b>หัวข้อ V4.02</b><br><span style="color:rgb(220,40,40)">Rich Text</span>';title.dispatchEvent(new Event('input',{bubbles:true}));
+        description.innerHTML='<i>รายละเอียดจาก Note</i><br>บรรทัดสอง';description.dispatchEvent(new Event('input',{bubbles:true}));
+        note.value='บันทึก V4.02';note.dispatchEvent(new Event('input',{bubbles:true}));
+      })()`);
+      const immediate = win.eval(`(() => {const node=document.getElementById(${JSON.stringify(nodeId)});return{title:node.querySelector('.nt').innerHTML,description:node.querySelector('.nd').innerHTML,note:node.dataset.note||'',step:curStep};})()`);
+      assertion(report, 'Node Note Rich Text synchronizes immediately to the visible Node before history debounce', immediate.title.includes('<b>หัวข้อ V4.02</b>')&&immediate.title.includes('color:')&&immediate.description.includes('<i>รายละเอียดจาก Note</i>')&&immediate.note===noteBefore.note&&immediate.step===noteBefore.step, JSON.stringify(immediate));
+      await delay(620); await nextPaint(win);
+      const saved = win.eval(`(() => {const node=document.getElementById(${JSON.stringify(nodeId)}),line=document.getElementById(${JSON.stringify(noteBefore.lineId)});return{step:curStep,title:node.querySelector('.nt').innerHTML,description:node.querySelector('.nd').innerHTML,note:node.dataset.note||'',geometry:line&&['x1','y1','x2','y2'].map(name=>line.getAttribute(name)).join(',')};})()`);
+      assertion(report, 'title, Description, and Note debounce into one history activity and update attached geometry', saved.step===noteBefore.step+1&&saved.note==='บันทึก V4.02'&&(!noteBefore.lineId||saved.geometry!==noteBefore.geometry), JSON.stringify({noteBefore,saved}));
+      const borderBeforeShortcut = win.eval(`document.getElementById(${JSON.stringify(nodeId)}).style.getPropertyValue('--n-bd')`);
+      win.dispatchEvent(new win.KeyboardEvent('keydown',{key:"'",code:'Quote',altKey:true,bubbles:true,cancelable:true}));
+      assertion(report, 'MindMap hotkeys remain suppressed while the Note dialog is open', win.eval(`document.getElementById(${JSON.stringify(nodeId)}).style.getPropertyValue('--n-bd')`)===borderBeforeShortcut&&win.eval('curStep')===saved.step);
+      win.closeNodeNote();
+      await measured(win,()=>win.doUndo());
+      const undone = win.eval(`(() => {const node=document.getElementById(${JSON.stringify(nodeId)});return{title:node.querySelector('.nt').innerHTML,description:node.querySelector('.nd').innerHTML,note:node.dataset.note||''};})()`);
+      assertion(report, 'one Undo restores Node title, Description, and Note together', undone.title===noteBefore.title&&undone.description===noteBefore.description&&undone.note===noteBefore.note, JSON.stringify(undone));
+      await measured(win,()=>win.doRedo());
+      win.openNodeNote(nodeId);
+      const reopened = win.eval(`({title:document.getElementById('node-note-title').innerHTML,description:document.getElementById('node-note-desc').innerHTML,note:document.getElementById('node-note-input').value})`);
+      assertion(report, 'reopening Node Note reads the latest synchronized Rich Text and Note', reopened.title===saved.title&&reopened.description===saved.description&&reopened.note===saved.note, JSON.stringify(reopened));
+      const blurStep = win.eval('curStep');
+      win.eval(`(() => {const title=document.getElementById('node-note-title');title.innerHTML+='<u> blur</u>';title.dispatchEvent(new Event('input',{bubbles:true}));title.dispatchEvent(new Event('blur',{bubbles:false}));})()`);
+      const blurred = win.eval(`({step:curStep,title:document.getElementById(${JSON.stringify(nodeId)}).querySelector('.nt').innerHTML})`);
+      assertion(report, 'blurring a changed Node metadata field flushes its pending history activity', blurred.step===blurStep+1&&blurred.title.includes('<u> blur</u>'), JSON.stringify({blurStep,blurred}));
+      await measured(win,()=>win.doUndo());
+      win.closeNodeNote();
+      win.eval(`${JSON.stringify(contextSetup.ids)}.forEach(id=>{annotations.areas=annotations.areas.filter(area=>area.id!==id)});renderAreas();`);
+
+      const helpText = win.document.querySelector('#about-ui .about-card').textContent;
+      assertion(report, 'V4.02 Help documents editable Node metadata and Area navigation context', helpText.includes('แก้หัวข้อและ Description')&&helpText.includes('ชื่อ Area ที่ครอบอยู่'));
+    }
+
     async function runBenchmark() {
       let report;
       try {
@@ -1170,6 +1232,7 @@
         await runV399RefinementChecks(win, report);
         await runV400SelectionChecks(win, report);
         await runV401GroupGeometryChecks(win, report);
+        await runV402MetadataAndContextChecks(win, report);
         report.paintFallbacks = paintFallbackCount;
         report.throttledPaints = throttledPaintCount;
         report.overall = paintFallbackCount > 0 || throttledPaintCount > 0 ? 'PARTIAL' : 'PASS';

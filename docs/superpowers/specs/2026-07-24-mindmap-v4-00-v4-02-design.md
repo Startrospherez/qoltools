@@ -137,10 +137,9 @@ The existing framed blue Area-context toast is replaced with borderless
 screen-space text:
 
 - Each distinct non-empty overlapping Area name renders on its own line.
-- Each line uses that Area's stored color and a subtle text shadow for
-  readability across Sepia, Dark, and Sepia with Dark Canvas.
+- Each line uses that Area's stored color without a text shadow.
 - The text has no icon, background, border, or pill container.
-- Font size is 28 CSS pixels and does not scale with Canvas zoom.
+- Font size is 40 CSS pixels and does not scale with Canvas zoom.
 - The stack is horizontally centered and placed dynamically halfway between
   the navigated Node's lower screen edge and the top of the bottom navigation
   toast. Its position is clamped so it does not overlap either element or leave

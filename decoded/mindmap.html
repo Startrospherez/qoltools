@@ -2,7 +2,7 @@
 <html lang="th"><head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MindMap V4.01</title>
+<title>MindMap V4.02</title>
     <style>
         :root {
             /* สีที่ลงบน Board ต้องคงตระกูลเดิม แม้สลับปุ่ม 🎨 ภายหลัง */
@@ -88,6 +88,12 @@
         .annotation-area-note { position:absolute; left:0; bottom:0; width:22px; height:22px; padding:0; border:1px solid color-mix(in srgb, var(--tb) 85%, var(--fg)); border-radius:50%; background:var(--tb); color:var(--c9); cursor:pointer; font-size:12px; line-height:20px; transform:translate(-50%,50%); pointer-events:auto; z-index:4; box-shadow:0 2px 4px rgba(0,0,0,.15); }
         .annotation-area-note:hover { background:var(--c9); color:#fff; border-color:var(--c9); }
         .annotation-area-note.find-note-hit { background:rgb(255,193,7); color:rgb(60,50,0); border-color:rgb(255,193,7); box-shadow:0 0 0 3px rgba(255,193,7,.35),0 2px 4px rgba(0,0,0,.2); }
+        .node-note-rich-field { width:100%; box-sizing:border-box; border:1px solid var(--bc); border-radius:5px; padding:7px 9px; background:var(--bg); color:var(--fg); text-align:left; word-break:break-word; overflow-wrap:anywhere; }
+        .node-note-rich-field:focus { outline:2px solid color-mix(in srgb, var(--c9) 65%, transparent); border-color:var(--c9); }
+        #node-note-title { min-height:38px; font-size:20px; font-weight:bold; line-height:1.3; }
+        #node-note-desc { min-height:34px; margin-top:6px; font-size:14px; line-height:1.45; opacity:.82; white-space:pre-wrap; }
+        #area-context-toast { position:fixed; left:50%; transform:translate(-50%,-50%); z-index:9999999; opacity:0; transition:opacity .3s; pointer-events:none; text-align:center; font-size:40px; line-height:1.1; font-weight:700; max-width:min(90vw,960px); }
+        #area-context-toast > div { text-shadow:none; overflow-wrap:anywhere; }
         .annotation-area.find-hit { outline:4px solid rgb(255,193,7); outline-offset:3px; }
         #annotation-area-layer.area-editing .annotation-area { pointer-events:auto; cursor:grab; }
         .annotation-area.selected { outline:2px dashed rgb(33,150,243); outline-offset:-2px; }
@@ -238,7 +244,7 @@
         <div style="width:min(760px,92vw);height:min(82vh,720px);display:flex;flex-direction:column;background:var(--tb);border:1px solid var(--bc);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,0.35);padding:18px;color:var(--fg);box-sizing:border-box;">
             <div class="node-note-head" style="display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;">
                 <div style="flex:1;min-width:0;text-align:left;">
-                    <div id="node-note-heading"><div id="node-note-title" style="font-size:20px;font-weight:bold;word-break:break-word;"></div><div id="node-note-desc" style="margin-top:4px;font-size:14px;opacity:0.75;white-space:pre-wrap;word-break:break-word;"></div></div>
+                    <div id="node-note-heading"><div id="node-note-title" class="node-note-rich-field" contenteditable="true" role="textbox" aria-label="หัวข้อ Node" aria-multiline="true" spellcheck="false"></div><div id="node-note-desc" class="node-note-rich-field" contenteditable="true" role="textbox" aria-label="Description ของ Node" aria-multiline="true" spellcheck="false"></div></div>
                     <div id="area-note-heading" style="display:none;gap:6px;"><input id="area-note-name" type="text" placeholder="ชื่อ Area" aria-label="ชื่อ Area" style="width:100%;box-sizing:border-box;border:1px solid var(--bc);border-radius:5px;padding:7px;background:var(--bg);color:var(--fg);font:700 18px/1.3 sans-serif;"><textarea id="area-note-description" rows="2" placeholder="Description" aria-label="คำอธิบาย Area" style="width:100%;box-sizing:border-box;border:1px solid var(--bc);border-radius:5px;padding:7px;background:var(--bg);color:var(--fg);font:14px/1.4 sans-serif;resize:vertical;"></textarea></div>
                 </div>
                 <div id="note-find-ui" style="display:flex;flex:0 1 330px;min-width:210px;align-items:center;gap:4px;"><input id="note-find-input" type="search" placeholder="ค้นหาในบันทึก…" autocomplete="off" aria-label="ค้นหาในบันทึก" style="flex:1;min-width:0;height:28px;padding:3px 8px;box-sizing:border-box;border:1px solid var(--bc);border-radius:4px;background:var(--bg);color:var(--fg);"><span id="note-find-count" style="min-width:44px;text-align:center;font-size:12px;">0 / 0</span><button id="note-find-prev" type="button" onclick="window.navigateNoteFind(-1)" title="คำก่อนหน้า" style="height:28px;">▲</button><button id="note-find-next" type="button" onclick="window.navigateNoteFind(1)" title="คำถัดไป" style="height:28px;">▼</button><button type="button" onclick="window.clearNoteFind()" title="ล้างคำค้นหา" style="height:28px;">×</button></div>
@@ -261,7 +267,7 @@
     </div>
     <div id="about-ui" role="dialog" aria-modal="true" aria-labelledby="about-title" onclick="if(event.target===this)window.closeAbout()">
         <div class="about-card">
-            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.01</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.02</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
             <!-- MINDMAP_INFO_CONTENT -->
         </div>
     </div>
@@ -456,7 +462,7 @@
         let findMatches = [];
         let findIndex = -1;
         let nodeNoteId = null, areaNoteId = null;
-        let nodeNoteTimer = null;
+        let nodeNoteTimer = null, nodeNoteMetadataDirty = false, nodeNoteGeometryFrame = null;
         let noteFindMatches = [];
         let noteFindIndex = -1;
         let fitRestoreView = null;
@@ -729,14 +735,30 @@
             let viewport = getUsableViewport(), targetX = area.x, targetY = area.y + area.h;
             cx = viewport.centerX - targetX * zoom; cy = viewport.centerY - targetY * zoom; updateTransform(); clearFitRestore();
         }
-        function areaNamesForNode(node) {
-            let bounds = nodeCanvasBounds(node); return Array.from(new Set(annotations.areas.filter(area => rectanglesOverlap(bounds, {left:area.x,top:area.y,right:area.x+area.w,bottom:area.y+area.h})).map(area => (area.name || '').trim()).filter(Boolean)));
+        function areaContextsForNode(node) {
+            let bounds = nodeCanvasBounds(node), seen = new Set(), contexts = [];
+            annotations.areas.forEach(area => {
+                let name = (area.name || '').trim(); if(!name || seen.has(name) || !rectanglesOverlap(bounds, {left:area.x,top:area.y,right:area.x+area.w,bottom:area.y+area.h})) return;
+                seen.add(name); contexts.push({ name:name, color:area.color || 'var(--normal-c9)' });
+            });
+            return contexts;
         }
+        function areaNamesForNode(node) { return areaContextsForNode(node).map(context => context.name); }
         function showNodeAreaContext(node) {
-            let names = areaNamesForNode(node), toast = document.getElementById('area-context-toast');
-            if(!names.length) { if(toast) toast.style.opacity = '0'; return; }
-            if(!toast) { toast = document.createElement('div'); toast.id = 'area-context-toast'; toast.style.cssText = 'position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:rgba(30,90,145,.92);color:#fff;padding:9px 18px;border-radius:24px;z-index:9999999;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;box-shadow:0 3px 9px rgba(0,0,0,.28);text-align:center;'; document.body.appendChild(toast); }
-            toast.textContent = '🟨 ' + names.join(' · '); toast.style.opacity = '1'; if(toast.tm) clearTimeout(toast.tm); toast.tm = setTimeout(() => { toast.style.opacity = '0'; }, 4500);
+            let contexts = areaContextsForNode(node), toast = document.getElementById('area-context-toast');
+            if(!contexts.length) { if(toast) { toast.revision = (toast.revision || 0) + 1; if(toast.tm) clearTimeout(toast.tm); toast.style.opacity = '0'; } return; }
+            if(!toast) { toast = document.createElement('div'); toast.id = 'area-context-toast'; document.body.appendChild(toast); }
+            let revision = toast.revision = (toast.revision || 0) + 1;
+            toast.replaceChildren(...contexts.map(context => { let line = document.createElement('div'); line.textContent = context.name; line.style.color = context.color; return line; }));
+            toast.style.opacity = '0'; toast.style.top = '50%';
+            requestAnimationFrame(() => {
+                if(!toast.isConnected || toast.revision !== revision) return;
+                let viewport = getUsableViewport(), nodeRect = node.getBoundingClientRect(), navToast = document.getElementById('sys-toast'), navRect = navToast && parseFloat(getComputedStyle(navToast).opacity) > 0 ? navToast.getBoundingClientRect() : null;
+                let lowerAnchor = navRect ? navRect.top : viewport.top + viewport.height - 72, gapTop = Math.max(viewport.top + toast.offsetHeight / 2 + 3, nodeRect.bottom + toast.offsetHeight / 2 + 3), gapBottom = Math.min(viewport.top + viewport.height - toast.offsetHeight / 2 - 3, lowerAnchor - toast.offsetHeight / 2 - 3);
+                toast.style.top = (gapTop <= gapBottom ? (gapTop + gapBottom) / 2 : Math.max(viewport.top + toast.offsetHeight / 2 + 10, Math.min(gapTop, viewport.top + viewport.height - toast.offsetHeight / 2 - 10))) + 'px';
+                toast.style.opacity = '1';
+            });
+            if(toast.tm) clearTimeout(toast.tm); toast.tm = setTimeout(() => { toast.style.opacity = '0'; }, 4000);
         }
 
         function showFindResult() {
@@ -881,7 +903,22 @@
                 return;
             }
             if(!nodeNoteId) return; let node = document.getElementById(nodeNoteId); if(!node || !input) return;
-            if((node.dataset.note || '') !== input.value) { node.dataset.note = input.value; window.doSaveState(); }
+            let changed = nodeNoteMetadataDirty || (node.dataset.note || '') !== input.value; node.dataset.note = input.value; flushNodeNoteGeometry(); nodeNoteMetadataDirty = false; if(changed) window.doSaveState();
+        }
+        function scheduleNodeNoteSave() { if(nodeNoteTimer) clearTimeout(nodeNoteTimer); nodeNoteTimer = setTimeout(saveNodeNote, 500); }
+        function flushNodeNoteGeometry() {
+            if(nodeNoteGeometryFrame) { cancelAnimationFrame(nodeNoteGeometryFrame); nodeNoteGeometryFrame = null; }
+            let node = nodeNoteId && document.getElementById(nodeNoteId); if(!node) return;
+            let lines = Array.from(s.querySelectorAll('line[data-n1][data-n2]')).filter(line => line.dataset.n1 === node.id || line.dataset.n2 === node.id);
+            lines.forEach(updateLine); renderConnectorRouteLabels(lines, node);
+        }
+        function scheduleNodeNoteGeometry() { if(nodeNoteGeometryFrame) return; nodeNoteGeometryFrame = requestAnimationFrame(() => { nodeNoteGeometryFrame = null; flushNodeNoteGeometry(); }); }
+        function syncNodeNoteMetadata() {
+            let node = nodeNoteId && document.getElementById(nodeNoteId); if(!node) return;
+            let title = node.querySelector('.nt'), description = node.querySelector('.nd'), nextTitle = document.getElementById('node-note-title').innerHTML, nextDescription = document.getElementById('node-note-desc').innerHTML, changed = false;
+            if(title && title.innerHTML !== nextTitle) { title.innerHTML = nextTitle; changed = true; }
+            if(description && description.innerHTML !== nextDescription) { description.innerHTML = nextDescription; changed = true; }
+            if(changed) { nodeNoteMetadataDirty = true; scheduleNodeNoteGeometry(); scheduleNodeNoteSave(); }
         }
 
         function updateNoteFindControls() {
@@ -912,8 +949,9 @@
             nodeNoteId = id; areaNoteId = null;
             document.getElementById('node-note-heading').style.display = '';
             document.getElementById('area-note-heading').style.display = 'none';
-            document.getElementById('node-note-title').textContent = node.querySelector('.nt')?.textContent || '';
-            document.getElementById('node-note-desc').textContent = node.querySelector('.nd')?.textContent || '';
+            document.getElementById('node-note-title').innerHTML = node.querySelector('.nt')?.innerHTML || '';
+            document.getElementById('node-note-desc').innerHTML = node.querySelector('.nd')?.innerHTML || '';
+            nodeNoteMetadataDirty = false;
             let input = document.getElementById('node-note-input');
             input.value = node.dataset.note || '';
             document.getElementById('node-note-ui').style.display = 'flex';
@@ -960,11 +998,12 @@
         };
 
         document.getElementById('node-note-input').addEventListener('input', function() {
-            if(nodeNoteTimer) clearTimeout(nodeNoteTimer);
-            nodeNoteTimer = setTimeout(saveNodeNote, 500);
+            scheduleNodeNoteSave();
             window.refreshNoteFind();
         });
-        ['area-note-name','area-note-description'].forEach(id => document.getElementById(id).addEventListener('input', function() { if(nodeNoteTimer) clearTimeout(nodeNoteTimer); nodeNoteTimer = setTimeout(saveNodeNote, 500); }));
+        ['node-note-title','node-note-desc'].forEach(id => document.getElementById(id).addEventListener('input', syncNodeNoteMetadata));
+        ['node-note-title','node-note-desc','node-note-input'].forEach(id => document.getElementById(id).addEventListener('blur', function() { if(nodeNoteId && nodeNoteTimer) saveNodeNote(); }));
+        ['area-note-name','area-note-description'].forEach(id => document.getElementById(id).addEventListener('input', scheduleNodeNoteSave));
         document.getElementById('note-find-input').addEventListener('input', function() { window.refreshNoteFind(); });
         document.getElementById('note-find-input').addEventListener('keydown', function(e) { if(e.key === 'Enter') { e.preventDefault(); window.navigateNoteFind(e.shiftKey ? -1 : 1); } if(e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.clearNoteFind(); document.getElementById('node-note-input').focus(); } });
 
@@ -1231,7 +1270,7 @@
         }
         window.addAnnotationLine = function() { let viewport = getUsableViewport(), y = (viewport.centerY - cy) / zoom, x = (viewport.centerX - cx) / zoom; let line = { id: newId('annotation'), x1: x, y1: y - 200, x2: x, y2: y + 200, color:selectedPaletteColor(9) }; if(snapGrid) { line.x1=snapPoint(line.x1); line.y1=snapPoint(line.y1); line.x2=snapPoint(line.x2); line.y2=snapPoint(line.y2); } annotations.lines.push(line); selectAnnotation(line.id); window.doSaveState(); };
         window.deleteAnnotationLine = function(id) { annotations.lines = annotations.lines.filter(line => line.id !== id); selectionRegistry.items.delete(selectionKey('line', id)); syncSelectionVisuals(); window.doSaveState(); };
-        window.addAnnotationText = function() { let viewport = getUsableViewport(), x = snapPoint((viewport.centerX - cx) / zoom), y = snapPoint((viewport.centerY - cy) / zoom); let text = { id:newId('annotation_text'), x:x, y:y, text:'หัวข้อช่วงเวลา...', description:'คำอธิบายช่วงเวลา...', color:selectedPaletteColor(9), fontSize:28 }; annotations.texts.push(text); selectAnnotationText(text.id, true); window.doSaveState(); };
+        window.addAnnotationText = function() { let viewport = getUsableViewport(), x = snapPoint((viewport.centerX - cx) / zoom), y = snapPoint((viewport.centerY - cy) / zoom); let text = { id:newId('annotation_text'), x:x, y:y, text:'หัวข้อ', description:'คำอธิบาย...', color:selectedPaletteColor(9), fontSize:28 }; annotations.texts.push(text); selectAnnotationText(text.id, true); window.doSaveState(); };
         window.editAnnotationText = function(id) { if(!annotations.texts.some(text => text.id === id)) return; selectAnnotationText(id, true); };
         window.deleteAnnotationText = function(id) { annotations.texts = annotations.texts.filter(text => text.id !== id); selectionRegistry.items.delete(selectionKey('text', id)); if(editingAnnotationTextId === id) editingAnnotationTextId = null; syncSelectionVisuals(); window.doSaveState(); };
         function startAreaGesture(e, id, mode) {
@@ -1476,7 +1515,7 @@
                 assets.push({ assetId: asset.assetId, originalPath, thumbnailPath, mimeType: asset.mimeType, thumbnailMimeType: thumb && thumb.mimeType || 'image/png', checksum: asset.checksum, originalName: asset.originalName || '' });
                 zip.file(originalPath, asset.blob); if(thumb && thumb.blob) zip.file(thumbnailPath, thumb.blob);
             }
-            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.01', createdAt: new Date().toISOString(), assets: assets };
+            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.02', createdAt: new Date().toISOString(), assets: assets };
             zip.file('manifest.json', JSON.stringify(manifest, null, 2));
             zip.file('mindmap.json', JSON.stringify(state));
             return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
@@ -2161,6 +2200,7 @@
             if(e.key === 'Escape' && document.getElementById('about-ui').style.display !== 'none') { e.preventDefault(); window.closeAbout(); return; }
             if(e.key === 'Escape' && document.getElementById('image-detail-ui').classList.contains('open')) { e.preventDefault(); window.closeImageDetail(); return; }
             if(e.key === 'Escape' && (nodeNoteId || areaNoteId)) { e.preventDefault(); window.closeNodeNote(); return; }
+            if(nodeNoteId || areaNoteId) return;
             if(e.key === 'Escape' && areaEditMode) { e.preventDefault(); if(activeAreaGestureCancel) activeAreaGestureCancel(); areaEditMode = false; clearSelectionKinds(['area']); let button = document.getElementById('area-mode-btn'); if(button) button.classList.remove('active'); syncSelectionVisuals(); window.showToast('🟨 ปิดโหมด Area'); return; }
             if(e.key === 'Tab') {
                 let active = document.activeElement;
