@@ -2,7 +2,7 @@
 <html lang="th"><head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MindMap V4.00</title>
+<title>MindMap V4.01</title>
     <style>
         :root {
             /* สีที่ลงบน Board ต้องคงตระกูลเดิม แม้สลับปุ่ม 🎨 ภายหลัง */
@@ -261,7 +261,7 @@
     </div>
     <div id="about-ui" role="dialog" aria-modal="true" aria-labelledby="about-title" onclick="if(event.target===this)window.closeAbout()">
         <div class="about-card">
-            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.00</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.01</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
             <!-- MINDMAP_INFO_CONTENT -->
         </div>
     </div>
@@ -1042,7 +1042,7 @@
                 if(isSelected('area', area.id)) el.classList.add('selected');
                 if(selectedAreaId === area.id) el.classList.add('primary-sel');
                 if(areaEditMode) {
-                    el.onmousedown = e => { if(e.button !== 0) return; e.preventDefault(); e.stopPropagation(); if(e.altKey) { startAreaCopyDrag(e, area.id); return; } if(e.shiftKey) { toggleSelection('area', area.id); return; } startAreaGesture(e, area.id, 'move'); };
+                    el.onmousedown = e => { if(e.button !== 0) return; e.preventDefault(); e.stopPropagation(); if(e.altKey) { startAreaCopyDrag(e, area.id); return; } if(e.shiftKey) { startAreaShiftGesture(e, area.id); return; } startAreaGesture(e, area.id, 'move'); };
                     if(selectedAreaId === area.id) {
                         ['n','s','e','w','nw','ne','sw','se'].forEach(handle => { let control = document.createElement('span'); control.className = 'annotation-area-handle'; control.dataset.annotationUi = 'true'; control.dataset.handle = handle; control.onmousedown = e => { if(e.button !== 0) return; e.preventDefault(); e.stopPropagation(); startAreaGesture(e, area.id, handle); }; el.appendChild(control); });
                         let remove = document.createElement('button'); remove.type = 'button'; remove.className = 'annotation-area-delete'; remove.dataset.annotationUi = 'true'; remove.textContent = '×'; remove.title = 'ลบพื้นที่'; remove.onmousedown = e => { e.preventDefault(); e.stopPropagation(); window.deleteArea(area.id); }; el.appendChild(remove);
@@ -1196,17 +1196,38 @@
             e.preventDefault(); e.stopPropagation(); let line = annotations.lines.find(item => item.id === id); if(!line) return;
             if(mode === 'move') { beginStandaloneSelectionDrag(e, 'line', id, true); return; }
             selectAnnotation(id);
-            let startX = e.clientX, startY = e.clientY, original = { x1:line.x1, y1:line.y1, x2:line.x2, y2:line.y2 };
+            let startX = e.clientX, startY = e.clientY, originals = selectedIds('line').map(lineId => annotations.lines.find(item => item.id === lineId)).filter(Boolean).map(item => ({ line:item, x1:item.x1, y1:item.y1, x2:item.x2, y2:item.y2 })), primary = originals.find(item => item.line.id === id), changed = false, finished = false;
+            if(!primary) return;
             document.body.style.userSelect = 'none';
+            function restore() { originals.forEach(item => Object.assign(item.line, { x1:item.x1, y1:item.y1, x2:item.x2, y2:item.y2 })); }
+            function validDelta(dx, dy) {
+                return originals.every(item => {
+                    let x1 = item.x1, y1 = item.y1, x2 = item.x2, y2 = item.y2;
+                    if(mode === 'start') { x1 += dx; y1 += dy; } else { x2 += dx; y2 += dy; }
+                    return Math.hypot(x2 - x1, y2 - y1) >= 24;
+                });
+            }
+            function constrainedDelta(dx, dy) {
+                if(validDelta(dx, dy)) return { dx:dx, dy:dy };
+                let low = 0, high = 1;
+                for(let i = 0; i < 24; i++) { let mid = (low + high) / 2; if(validDelta(dx * mid, dy * mid)) low = mid; else high = mid; }
+                return { dx:dx * low, dy:dy * low };
+            }
             function move(event) {
                 let dx = (event.clientX - startX) / zoom, dy = (event.clientY - startY) / zoom;
                 if(event.shiftKey) { if(Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0; }
-                if(mode === 'move') { line.x1 = snapPoint(original.x1 + dx); line.y1 = snapPoint(original.y1 + dy); line.x2 = snapPoint(original.x2 + dx); line.y2 = snapPoint(original.y2 + dy); }
-                else { let x = original[mode === 'start' ? 'x1' : 'x2'] + dx, y = original[mode === 'start' ? 'y1' : 'y2'] + dy, fixedX = original[mode === 'start' ? 'x2' : 'x1'], fixedY = original[mode === 'start' ? 'y2' : 'y1']; if(event.shiftKey) { if(Math.abs(x - fixedX) >= Math.abs(y - fixedY)) y = fixedY; else x = fixedX; } x = snapPoint(x); y = snapPoint(y); if(Math.hypot(x - fixedX, y - fixedY) < 24) return; line[mode === 'start' ? 'x1' : 'x2'] = x; line[mode === 'start' ? 'y1' : 'y2'] = y; }
+                let movingX = mode === 'start' ? 'x1' : 'x2', movingY = mode === 'start' ? 'y1' : 'y2', fixedX = primary[mode === 'start' ? 'x2' : 'x1'], fixedY = primary[mode === 'start' ? 'y2' : 'y1'], x = primary[movingX] + dx, y = primary[movingY] + dy;
+                if(event.shiftKey) { if(Math.abs(x - fixedX) >= Math.abs(y - fixedY)) y = fixedY; else x = fixedX; }
+                x = snapPoint(x); y = snapPoint(y); let constrained = constrainedDelta(x - primary[movingX], y - primary[movingY]);
+                originals.forEach(item => { item.line[movingX] = item[movingX] + constrained.dx; item.line[movingY] = item[movingY] + constrained.dy; });
+                changed = originals.some(item => Math.abs(item.line[movingX] - item[movingX]) > .001 || Math.abs(item.line[movingY] - item[movingY]) > .001);
                 renderAnnotations();
             }
-            function up() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.body.style.userSelect = ''; window.doSaveState(); }
-            document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+            function cleanup() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.removeEventListener('keydown', keydown, true); window.removeEventListener('blur', cancel); document.body.style.userSelect = ''; }
+            function up() { if(finished) return; finished = true; cleanup(); if(changed) window.doSaveState(); }
+            function cancel() { if(finished) return; finished = true; restore(); cleanup(); renderAnnotations(); }
+            function keydown(event) { if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); } }
+            document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); document.addEventListener('keydown', keydown, true); window.addEventListener('blur', cancel);
         }
         window.addAnnotationLine = function() { let viewport = getUsableViewport(), y = (viewport.centerY - cy) / zoom, x = (viewport.centerX - cx) / zoom; let line = { id: newId('annotation'), x1: x, y1: y - 200, x2: x, y2: y + 200, color:selectedPaletteColor(9) }; if(snapGrid) { line.x1=snapPoint(line.x1); line.y1=snapPoint(line.y1); line.x2=snapPoint(line.x2); line.y2=snapPoint(line.y2); } annotations.lines.push(line); selectAnnotation(line.id); window.doSaveState(); };
         window.deleteAnnotationLine = function(id) { annotations.lines = annotations.lines.filter(line => line.id !== id); selectionRegistry.items.delete(selectionKey('line', id)); syncSelectionVisuals(); window.doSaveState(); };
@@ -1215,22 +1236,40 @@
         window.deleteAnnotationText = function(id) { annotations.texts = annotations.texts.filter(text => text.id !== id); selectionRegistry.items.delete(selectionKey('text', id)); if(editingAnnotationTextId === id) editingAnnotationTextId = null; syncSelectionVisuals(); window.doSaveState(); };
         function startAreaGesture(e, id, mode) {
             let area = annotations.areas.find(item => item.id === id); if(!area || !areaEditMode) return;
-            if(mode === 'move') { beginStandaloneSelectionDrag(e, 'area', id, false); return; }
-            selectArea(id); let startX = e.clientX, startY = e.clientY, original = { x:area.x, y:area.y, w:area.w, h:area.h }, changed = false, finished = false; document.body.style.userSelect = 'none';
+            if(mode === 'move') { beginStandaloneSelectionDrag(e, 'area', id, true); return; }
+            selectArea(id); let startX = e.clientX, startY = e.clientY, originals = selectedIds('area').map(areaId => annotations.areas.find(item => item.id === areaId)).filter(Boolean).map(item => ({ area:item, x:item.x, y:item.y, w:item.w, h:item.h })), primary = originals.find(item => item.area.id === id), changed = false, finished = false; document.body.style.userSelect = 'none';
+            if(!primary) return;
             function cleanup() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.removeEventListener('keydown', keydown, true); window.removeEventListener('blur', cancel); document.body.style.userSelect = ''; if(activeAreaGestureCancel === cancel) activeAreaGestureCancel = null; }
             function move(event) {
-                let dx = (event.clientX - startX) / zoom, dy = (event.clientY - startY) / zoom, left = original.x, top = original.y, right = original.x + original.w, bottom = original.y + original.h;
-                if(mode === 'move') { left = snapPoint(original.x + dx); top = snapPoint(original.y + dy); right = left + original.w; bottom = top + original.h; }
-                else {
-                    if(mode.includes('w')) left = snapPoint(original.x + dx); if(mode.includes('e')) right = snapPoint(original.x + original.w + dx);
-                    if(mode.includes('n')) top = snapPoint(original.y + dy); if(mode.includes('s')) bottom = snapPoint(original.y + original.h + dy);
-                    if(right - left < 40) { if(mode.includes('w')) left = right - 40; else right = left + 40; }
-                    if(bottom - top < 40) { if(mode.includes('n')) top = bottom - 40; else bottom = top + 40; }
-                }
-                area.x = left; area.y = top; area.w = right - left; area.h = bottom - top; changed = JSON.stringify(original) !== JSON.stringify({ x:area.x, y:area.y, w:area.w, h:area.h }); renderAreas();
+                let dx = (event.clientX - startX) / zoom, dy = (event.clientY - startY) / zoom;
+                if(mode.includes('w')) dx = snapPoint(primary.x + dx) - primary.x; else if(mode.includes('e')) dx = snapPoint(primary.x + primary.w + dx) - (primary.x + primary.w); else dx = 0;
+                if(mode.includes('n')) dy = snapPoint(primary.y + dy) - primary.y; else if(mode.includes('s')) dy = snapPoint(primary.y + primary.h + dy) - (primary.y + primary.h); else dy = 0;
+                if(mode.includes('w')) dx = Math.min(dx, Math.min(...originals.map(item => item.w - 40))); if(mode.includes('e')) dx = Math.max(dx, Math.max(...originals.map(item => 40 - item.w)));
+                if(mode.includes('n')) dy = Math.min(dy, Math.min(...originals.map(item => item.h - 40))); if(mode.includes('s')) dy = Math.max(dy, Math.max(...originals.map(item => 40 - item.h)));
+                originals.forEach(item => {
+                    let left = item.x, top = item.y, right = item.x + item.w, bottom = item.y + item.h;
+                    if(mode.includes('w')) left += dx; if(mode.includes('e')) right += dx; if(mode.includes('n')) top += dy; if(mode.includes('s')) bottom += dy;
+                    Object.assign(item.area, { x:left, y:top, w:right-left, h:bottom-top });
+                });
+                changed = originals.some(item => Math.abs(item.area.x-item.x) > .001 || Math.abs(item.area.y-item.y) > .001 || Math.abs(item.area.w-item.w) > .001 || Math.abs(item.area.h-item.h) > .001); renderAreas();
             }
             function up() { if(finished) return; finished = true; cleanup(); if(changed) window.doSaveState(); }
-            function cancel() { if(finished) return; finished = true; Object.assign(area, original); cleanup(); renderAreas(); }
+            function cancel() { if(finished) return; finished = true; originals.forEach(item => Object.assign(item.area, { x:item.x, y:item.y, w:item.w, h:item.h })); cleanup(); renderAreas(); }
+            function keydown(event) { if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); } }
+            activeAreaGestureCancel = cancel; document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); document.addEventListener('keydown', keydown, true); window.addEventListener('blur', cancel);
+        }
+        function startAreaShiftGesture(e, id) {
+            let area = annotations.areas.find(item => item.id === id); if(!area || !areaEditMode) return;
+            e.preventDefault(); e.stopPropagation(); let initialSelection = selectionSnapshot(), startX = e.clientX, startY = e.clientY, snapshot = null, started = false, changed = false, finished = false; document.body.style.userSelect = 'none';
+            function cleanup() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); document.removeEventListener('keydown', keydown, true); window.removeEventListener('blur', cancel); document.body.style.userSelect = ''; if(activeAreaGestureCancel === cancel) activeAreaGestureCancel = null; }
+            function begin() { if(!isSelected('area', id)) addSelection('area', id); else { setPrimarySelection('area', id); syncSelectionVisuals(); } snapshot = captureSelectionGeometry(); started = true; }
+            function move(event) {
+                let screenDx = event.clientX - startX, screenDy = event.clientY - startY; if(!started && Math.hypot(screenDx, screenDy) <= 4) return; if(!started) begin();
+                let dx = screenDx / zoom, dy = screenDy / zoom; if(Math.abs(dx) >= Math.abs(dy)) dy = 0; else dx = 0;
+                let snapped = snappedSelectionDelta(snapshot, 'area', id, dx, dy); translateSelectionGeometry(snapshot, snapped.dx, snapped.dy); changed = selectionGeometryChanged(snapshot); renderSelectionGeometry(snapshot);
+            }
+            function up() { if(finished) return; finished = true; cleanup(); if(!started) toggleSelection('area', id); else if(changed) window.doSaveState(); }
+            function cancel() { if(finished) return; finished = true; if(snapshot) { translateSelectionGeometry(snapshot, 0, 0); renderSelectionGeometry(snapshot); } restoreSelectionSnapshot(initialSelection); cleanup(); }
             function keydown(event) { if(event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); cancel(); } }
             activeAreaGestureCancel = cancel; document.addEventListener('mousemove', move); document.addEventListener('mouseup', up); document.addEventListener('keydown', keydown, true); window.addEventListener('blur', cancel);
         }
@@ -1437,7 +1476,7 @@
                 assets.push({ assetId: asset.assetId, originalPath, thumbnailPath, mimeType: asset.mimeType, thumbnailMimeType: thumb && thumb.mimeType || 'image/png', checksum: asset.checksum, originalName: asset.originalName || '' });
                 zip.file(originalPath, asset.blob); if(thumb && thumb.blob) zip.file(thumbnailPath, thumb.blob);
             }
-            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.00', createdAt: new Date().toISOString(), assets: assets };
+            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.01', createdAt: new Date().toISOString(), assets: assets };
             zip.file('manifest.json', JSON.stringify(manifest, null, 2));
             zip.file('mindmap.json', JSON.stringify(state));
             return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });

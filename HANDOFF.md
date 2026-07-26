@@ -569,7 +569,7 @@ generated page and saved standalone HTML therefore stay self-contained.
 - Implement and user-verify each micro-release before starting the next. Preserve
   `mindmap-project formatVersion: 1`.
 
-## V4.00 Directional Selection (Automated Verified; User Check Pending)
+## V4.00 Directional Selection (Automated and User Verified)
 
 - `Alt+;`, `Alt+,`, `Alt+.`, and `Alt+/` select Node/image/Floating Text above,
   left, below, or right of the most recent Canvas pointer. Adding Shift keeps
@@ -586,3 +586,29 @@ generated page and saved standalone HTML therefore stay self-contained.
   1,000 regular Nodes and 975 connectors, including all V4.00 keyboard and
   marquee paths. One background paint was throttled, so its timing status was
   `PARTIAL`; no correctness check failed.
+- User interaction verification on the local page passed on 2026-07-26.
+
+## V4.01 Group Geometry (Automated and User Verified)
+
+- Dragging either endpoint of the primary selected Timeline Line applies the
+  same endpoint delta to every selected Timeline Line. Snap follows the primary
+  endpoint, mixed-orientation Lines are supported, and the shared delta is
+  constrained so no Line becomes shorter than 24 Canvas pixels.
+- Dragging an edge or corner handle of the primary selected Area applies the
+  same named-edge delta to every selected Area. Snap follows the primary Area,
+  opposite edges stay anchored, and the common delta preserves the existing
+  40 px minimum width and height for every Area.
+- Shift+dragging an Area locks movement to the dominant axis and moves the
+  complete mixed selection by one shared delta. A Shift press released before
+  the drag threshold remains a selection toggle.
+- Each completed group resize or Area move is one Undo/Redo activity. Escape
+  and window blur restore the complete pre-gesture geometry.
+- MindMap now displays V4.01 and Project ZIP manifests report app version
+  `4.01`; project `formatVersion` remains 1.
+- Source/generated/harness inline JavaScript parsing and `git diff --check`
+  pass. The full localhost harness passed every correctness check with exactly
+  1,000 regular Nodes and 975 connectors, including mixed-orientation Line
+  group resize, Area group resize, Shift-toggle threshold, Shift-axis mixed
+  movement, and one-activity Undo/Redo. The run reported `PASS` with zero
+  paint fallbacks and zero throttled paints.
+- User interaction verification on the local page passed on 2026-07-26.

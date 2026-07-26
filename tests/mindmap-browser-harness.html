@@ -1068,6 +1068,72 @@
       assertion(report, 'V4.00 Help documents directional selection, Alt+marquee, and the revised color shortcut', helpText.includes('Alt + ; / , / . / /') || (helpText.includes('เลือกด้านบน') && helpText.includes('Timeline Line') && helpText.includes('สลับสี 15/16')));
     }
 
+    async function runV401GroupGeometryChecks(win, report) {
+      progress('12/12 ทดสอบ V4.01: Group Line/Area resize และ Shift-axis Area');
+      const setup = win.eval(`(() => {
+        clearSel(); if(areaEditMode) window.toggleAreaMode(); zoom=1;cx=180;cy=130;updateTransform();
+        const l1={id:newId('annotation'),x1:120,y1:180,x2:320,y2:180,color:'var(--normal-c9)'};
+        const l2={id:newId('annotation'),x1:520,y1:100,x2:520,y2:300,color:'var(--normal-c10)'};
+        const a1={id:newId('annotation_area'),x:160,y:380,w:180,h:120,color:'var(--normal-c4)',opacity:.1,name:'V4.01 A',description:'',note:'',fontSize:28};
+        const a2={id:newId('annotation_area'),x:430,y:360,w:220,h:160,color:'var(--normal-c5)',opacity:.1,name:'V4.01 B',description:'',note:'',fontSize:28};
+        annotations.lines.push(l1,l2);annotations.areas.push(a1,a2);renderAnnotations();renderAreas();window.doSaveState();
+        return {lineIds:[l1.id,l2.id],areaIds:[a1.id,a2.id]};
+      })()`);
+
+      win.eval(`replaceSelection('line',${JSON.stringify(setup.lineIds[0])});addSelection('line',${JSON.stringify(setup.lineIds[1])});renderAnnotations();`);
+      const lineBefore = win.eval(`({step:curStep,items:${JSON.stringify(setup.lineIds)}.map(id=>cloneMindmapState(annotations.lines.find(line=>line.id===id)))})`);
+      const lineEndHandle = win.document.querySelectorAll('#annotation-layer circle.annotation-control')[1];
+      assertion(report, 'primary Timeline Line exposes endpoint handles for group resize', Boolean(lineEndHandle));
+      const lineHandleRect = lineEndHandle.getBoundingClientRect();
+      mouse(win,lineEndHandle,'mousedown',lineHandleRect.left+lineHandleRect.width/2,lineHandleRect.top+lineHandleRect.height/2);
+      documentMouse(win,'mousemove',lineHandleRect.left+lineHandleRect.width/2+54,lineHandleRect.top+lineHandleRect.height/2+26);
+      documentMouse(win,'mouseup',lineHandleRect.left+lineHandleRect.width/2+54,lineHandleRect.top+lineHandleRect.height/2+26);
+      const lineAfter = win.eval(`({step:curStep,items:${JSON.stringify(setup.lineIds)}.map(id=>cloneMindmapState(annotations.lines.find(line=>line.id===id)))})`);
+      const lineDeltas = lineAfter.items.map((line,index)=>({x:line.x2-lineBefore.items[index].x2,y:line.y2-lineBefore.items[index].y2,startX:line.x1-lineBefore.items[index].x1,startY:line.y1-lineBefore.items[index].y1}));
+      assertion(report, 'primary endpoint drag resizes selected mixed-orientation Lines by one shared delta', lineDeltas.every(delta=>Math.abs(delta.x-lineDeltas[0].x)<.01&&Math.abs(delta.y-lineDeltas[0].y)<.01&&Math.abs(delta.startX)<.01&&Math.abs(delta.startY)<.01)&&lineAfter.step===lineBefore.step+1,JSON.stringify({lineDeltas,lineBefore:lineBefore.step,lineAfter:lineAfter.step}));
+      await measured(win,()=>win.doUndo());
+      assertion(report, 'one Undo restores the complete Timeline Line group resize', JSON.stringify(win.eval(`${JSON.stringify(setup.lineIds)}.map(id=>cloneMindmapState(annotations.lines.find(line=>line.id===id)))`))===JSON.stringify(lineBefore.items));
+      await measured(win,()=>win.doRedo());
+      assertion(report, 'one Redo reapplies the complete Timeline Line group resize', JSON.stringify(win.eval(`${JSON.stringify(setup.lineIds)}.map(id=>cloneMindmapState(annotations.lines.find(line=>line.id===id)))`))===JSON.stringify(lineAfter.items));
+
+      win.toggleAreaMode();
+      win.eval(`replaceSelection('area',${JSON.stringify(setup.areaIds[0])});addSelection('area',${JSON.stringify(setup.areaIds[1])});renderAreas();`);
+      const areaBefore = win.eval(`({step:curStep,items:${JSON.stringify(setup.areaIds)}.map(id=>cloneMindmapState(annotations.areas.find(area=>area.id===id)))})`);
+      const areaHandle = win.document.querySelector('.annotation-area.primary-sel .annotation-area-handle[data-handle="se"]');
+      assertion(report, 'primary Area alone exposes the group resize handles', Boolean(areaHandle)&&win.document.querySelectorAll('.annotation-area-handle').length===8);
+      const areaHandleRect = areaHandle.getBoundingClientRect();
+      mouse(win,areaHandle,'mousedown',areaHandleRect.left+areaHandleRect.width/2,areaHandleRect.top+areaHandleRect.height/2);
+      documentMouse(win,'mousemove',areaHandleRect.left+areaHandleRect.width/2+46,areaHandleRect.top+areaHandleRect.height/2+34);
+      documentMouse(win,'mouseup',areaHandleRect.left+areaHandleRect.width/2+46,areaHandleRect.top+areaHandleRect.height/2+34);
+      const areaAfter = win.eval(`({step:curStep,items:${JSON.stringify(setup.areaIds)}.map(id=>cloneMindmapState(annotations.areas.find(area=>area.id===id)))})`);
+      const areaDeltas = areaAfter.items.map((area,index)=>({w:area.w-areaBefore.items[index].w,h:area.h-areaBefore.items[index].h,x:area.x-areaBefore.items[index].x,y:area.y-areaBefore.items[index].y}));
+      assertion(report, 'primary corner drag resizes every selected Area by one shared edge delta', areaDeltas.every(delta=>Math.abs(delta.w-areaDeltas[0].w)<.01&&Math.abs(delta.h-areaDeltas[0].h)<.01&&Math.abs(delta.x)<.01&&Math.abs(delta.y)<.01)&&areaAfter.step===areaBefore.step+1,JSON.stringify({areaDeltas,areaBefore:areaBefore.step,areaAfter:areaAfter.step}));
+      await measured(win,()=>win.doUndo());
+      assertion(report, 'one Undo restores the complete Area group resize', JSON.stringify(win.eval(`${JSON.stringify(setup.areaIds)}.map(id=>cloneMindmapState(annotations.areas.find(area=>area.id===id)))`))===JSON.stringify(areaBefore.items));
+      await measured(win,()=>win.doRedo());
+      assertion(report, 'one Redo reapplies the complete Area group resize', JSON.stringify(win.eval(`${JSON.stringify(setup.areaIds)}.map(id=>cloneMindmapState(annotations.areas.find(area=>area.id===id)))`))===JSON.stringify(areaAfter.items));
+
+      win.eval(`replaceSelection('area',${JSON.stringify(setup.areaIds[0])});addSelection('area',${JSON.stringify(setup.areaIds[1])});renderAreas();`);
+      let areaEl=win.document.querySelector('.annotation-area[data-annotation-area-id="'+setup.areaIds[0]+'"]'),areaRect=areaEl.getBoundingClientRect();
+      mouse(win,areaEl,'mousedown',areaRect.left+areaRect.width/2,areaRect.top+areaRect.height/2,{shiftKey:true});
+      documentMouse(win,'mouseup',areaRect.left+areaRect.width/2,areaRect.top+areaRect.height/2,{shiftKey:true});
+      assertion(report, 'Shift-click below the drag threshold remains an Area selection toggle', !win.eval(`isSelected('area',${JSON.stringify(setup.areaIds[0])})`)&&win.eval(`isSelected('area',${JSON.stringify(setup.areaIds[1])})`));
+
+      win.eval(`replaceSelection('node','n4');addSelection('area',${JSON.stringify(setup.areaIds[0])});renderAreas();`);
+      areaEl=win.document.querySelector('.annotation-area[data-annotation-area-id="'+setup.areaIds[0]+'"]');areaRect=areaEl.getBoundingClientRect();
+      const shiftBefore=win.eval(`({step:curStep,area:cloneMindmapState(annotations.areas.find(area=>area.id===${JSON.stringify(setup.areaIds[0])})),node:{x:parseFloat(document.getElementById('n4').style.left),y:parseFloat(document.getElementById('n4').style.top)}})`);
+      mouse(win,areaEl,'mousedown',areaRect.left+areaRect.width/2,areaRect.top+areaRect.height/2,{shiftKey:true});
+      documentMouse(win,'mousemove',areaRect.left+areaRect.width/2+58,areaRect.top+areaRect.height/2+17,{shiftKey:true});
+      documentMouse(win,'mouseup',areaRect.left+areaRect.width/2+58,areaRect.top+areaRect.height/2+17,{shiftKey:true});
+      const shiftAfter=win.eval(`({step:curStep,area:cloneMindmapState(annotations.areas.find(area=>area.id===${JSON.stringify(setup.areaIds[0])})),node:{x:parseFloat(document.getElementById('n4').style.left),y:parseFloat(document.getElementById('n4').style.top)}})`);
+      const areaDelta={x:shiftAfter.area.x-shiftBefore.area.x,y:shiftAfter.area.y-shiftBefore.area.y},nodeDelta={x:shiftAfter.node.x-shiftBefore.node.x,y:shiftAfter.node.y-shiftBefore.node.y};
+      assertion(report, 'Shift-drag Area locks the dominant axis and moves the mixed selection by one shared delta', Math.abs(areaDelta.x)>.01&&Math.abs(areaDelta.y)<.01&&Math.abs(nodeDelta.x-areaDelta.x)<.01&&Math.abs(nodeDelta.y-areaDelta.y)<.01&&shiftAfter.step===shiftBefore.step+1,JSON.stringify({areaDelta,nodeDelta,shiftBefore:shiftBefore.step,shiftAfter:shiftAfter.step}));
+      await measured(win,()=>win.doUndo());
+      const shiftUndo=win.eval(`({area:cloneMindmapState(annotations.areas.find(area=>area.id===${JSON.stringify(setup.areaIds[0])})),node:{x:parseFloat(document.getElementById('n4').style.left),y:parseFloat(document.getElementById('n4').style.top)}})`);
+      assertion(report, 'one Undo restores the complete Shift-axis mixed movement', Math.abs(shiftUndo.area.x-shiftBefore.area.x)<.01&&Math.abs(shiftUndo.area.y-shiftBefore.area.y)<.01&&Math.abs(shiftUndo.node.x-shiftBefore.node.x)<.01&&Math.abs(shiftUndo.node.y-shiftBefore.node.y)<.01);
+      if(win.eval('areaEditMode')) win.toggleAreaMode();
+    }
+
     async function runBenchmark() {
       let report;
       try {
@@ -1103,6 +1169,7 @@
         await runV398AreaMetadataChecks(win, report);
         await runV399RefinementChecks(win, report);
         await runV400SelectionChecks(win, report);
+        await runV401GroupGeometryChecks(win, report);
         report.paintFallbacks = paintFallbackCount;
         report.throttledPaints = throttledPaintCount;
         report.overall = paintFallbackCount > 0 || throttledPaintCount > 0 ? 'PARTIAL' : 'PASS';
