@@ -204,6 +204,52 @@ container:
 - Pen is treated as a precise primary pointer. Pressure, tilt, barrel buttons,
   and pen-specific commands are outside scope.
 
+## V4.03 Physical-Test Refinements
+
+Physical iPad testing approved three refinements before V4.03 is closed.
+
+### Visible Toggle State
+
+The `🕶️ Shader`, `🎨`, `▦ Grid`, and `🌄 ภาพ` buttons expose their current
+boolean state with the same active appearance and `aria-pressed` value.
+
+- Shader is active only while the Shader overlay is enabled.
+- `🎨` is active only while the Highlight palette family is selected.
+- Grid is active only while the Canvas grid is visible.
+- `🌄 ภาพ` is active while the image layer is visible, including its initial
+  visible state.
+- Base Sepia RGB values do not change. The active Shader indicator prevents a
+  Shader-over-Sepia view from being mistaken for a changed Sepia theme.
+
+### Pen-first Node Interaction
+
+When a Pointer Event reports `pointerType === "pen"` and begins on a Node title
+or Description:
+
+1. If that exact editable field is already focused, native editing remains in
+   control so iPadOS Scribble can write into it.
+2. Otherwise, the first pen contact is treated as the Node's primary
+   select/drag gesture and native Scribble is suppressed for that gesture.
+3. If the pen moves beyond Touch slop, the Node drag completes normally and
+   the editable field is not focused.
+4. If the pen is released without a drag, the Node remains selected and that
+   exact title or Description field is focused. A subsequent pen contact can
+   therefore use Scribble.
+5. A finger can still focus the field directly. Once focused, a pen can use
+   Scribble immediately.
+
+This is a safe first iteration for Apple Pencil-compatible Pointer Events.
+Third-party styluses that Safari reports as `touch` retain normal one-finger
+behavior; physical testing determines whether a later explicit Pencil mode is
+needed. Pressure, tilt, and stylus buttons remain outside scope.
+
+### Text-style Direction Arrows
+
+All eight connector navigation directions use Unicode text presentation rather
+than platform-default Emoji presentation. The arrow glyphs share one text font
+stack so diagonal arrows such as `↗︎`, `↘︎`, `↙︎`, and `↖︎` visually match the
+horizontal and vertical arrows on iPad and desktop.
+
 ## Release Decomposition
 
 ### V4.03 — Unified Pointer Foundation
