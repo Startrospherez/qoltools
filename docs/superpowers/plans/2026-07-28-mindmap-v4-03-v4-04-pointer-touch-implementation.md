@@ -110,6 +110,25 @@
    desktop and iPad-landscape one-pointer checklists.
 7. After user verification, commit and push V4.03 before starting V4.04.
 
+### 6A. Apply Physical-iPad Refinements Before Closing V4.03
+
+1. Add one shared active-state helper and appearance for `🕶️ Shader`, `🎨`,
+   `▦ Grid`, and `🌄 ภาพ`; synchronize both visual state and `aria-pressed`,
+   including the initially visible image layer.
+2. Intercept `pointerType === "pen"` on an unfocused Node title or Description
+   before native Scribble begins:
+   - route movement through the existing Node drag;
+   - focus the exact field after a no-movement release;
+   - preserve native Scribble when that field is already focused;
+   - leave finger editing unchanged.
+3. Force all eight connector navigation arrows to Unicode text presentation
+   and a shared text-symbol font stack.
+4. Extend the V4.03 harness for toggle-state synchronization, pen-first drag
+   versus focused editing, and text-presentation arrow output.
+5. Rebuild and rerun source/generated/harness syntax checks, `git diff --check`,
+   desktop regression checks, and physical iPad testing before committing
+   V4.03.
+
 ## 7. Implement V4.04 Multitouch Navigation
 
 1. Extend the controller to track two or three simultaneous Touch pointers.
