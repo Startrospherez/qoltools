@@ -2,36 +2,54 @@
 <html lang="th"><head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ScratchPad V.3.71</title>
+    <title>ScratchPad V.3.81</title>
     <style>
         :root {
-            --bg: rgb(244,238,224); --fg: rgb(60,60,60); --tb: rgb(228,220,204); --bc: rgb(200,190,175);
+            --bg: rgb(244,238,224); --fg: rgb(60,60,60); --fg-muted: rgba(60,60,60,0.62);
+            --tb: rgb(228,220,204); --tb-solid: rgb(228,220,204); --bc: rgb(200,190,175);
+            --btn-bg: rgb(255,255,255); --btn-fg: rgb(0,0,0); --btn-bc: rgb(170,170,170); --btn-hover: rgb(238,238,238);
+            --pill-bg: rgba(0,0,0,0.05); --pill-hover: rgba(0,0,0,0.10); --pill-active: rgba(255,255,255,0.85);
+            --accent: #2196F3;
             --c1: rgb(255,153,153); --c2: rgb(255,191,128); --c3: rgb(255,230,128); --c4: rgb(255,242,128);
             --c5: rgb(255,255,128); --c6: rgb(217,255,128); --c7: rgb(153,255,153); --c8: rgb(128,255,204);
             --c9: rgb(128,204,255); --c10: rgb(191,128,255); --c11: rgb(255,128,255); --c12: rgb(255,128,191);
             --c13: rgb(210,180,140); --c14: rgb(192,192,192); --c15: rgb(60,60,60); --c16: rgb(220,220,220);
         }
         .dark {
-            --bg: rgb(30,30,30); --fg: rgb(220,220,220); --tb: rgb(50,50,50); --bc: rgb(70,70,70);
+            --bg: rgb(30,30,30); --fg: rgb(220,220,220); --fg-muted: rgba(220,220,220,0.60);
+            --tb: rgb(46,46,50); --tb-solid: rgb(46,46,50); --bc: rgb(74,74,80);
+            --btn-bg: rgb(62,62,68); --btn-fg: rgb(232,232,236); --btn-bc: rgb(96,96,104); --btn-hover: rgb(78,78,86);
+            --pill-bg: rgba(255,255,255,0.07); --pill-hover: rgba(255,255,255,0.14); --pill-active: rgba(255,255,255,0.18);
+            --accent: #60a5fa;
             --c1: rgb(128,0,0); --c2: rgb(153,51,0); --c3: rgb(153,102,0); --c4: rgb(128,128,0);
             --c5: rgb(102,102,0); --c6: rgb(77,128,0); --c7: rgb(0,102,0); --c8: rgb(0,102,102);
             --c9: rgb(0,51,153); --c10: rgb(51,0,153); --c11: rgb(102,0,102); --c12: rgb(128,0,64);
             --c13: rgb(102,64,32); --c14: rgb(85,85,85); --c15: rgb(60,60,60); --c16: rgb(220,220,220);
         }
+        .dark.true-black {
+            --bg: rgb(0,0,0); --fg: rgb(228,228,232); --fg-muted: rgba(228,228,232,0.58);
+            --tb: rgb(16,16,18); --tb-solid: rgb(16,16,18); --bc: rgb(52,52,58);
+            --btn-bg: rgb(32,32,36); --btn-fg: rgb(232,232,236); --btn-bc: rgb(70,70,78); --btn-hover: rgb(48,48,54);
+        }
         /* White base — auto when neither Sepia nor Dark is active */
         .white {
-            --bg: rgb(255,255,255); --fg: rgb(40,40,40); --tb: rgb(248,248,248); --bc: rgb(218,218,218); --nb: rgb(255,255,255);
+            --bg: rgb(255,255,255); --fg: rgb(40,40,40); --fg-muted: rgba(40,40,40,0.55);
+            --tb: rgb(248,248,248); --tb-solid: rgb(248,248,248); --bc: rgb(218,218,218); --nb: rgb(255,255,255);
+            --btn-bg: rgb(255,255,255); --btn-fg: rgb(0,0,0); --btn-bc: rgb(185,185,185); --btn-hover: rgb(240,240,240);
+            --pill-bg: rgba(0,0,0,0.04); --pill-hover: rgba(0,0,0,0.09); --pill-active: rgba(0,0,0,0.09);
         }
         .shader::after { content: ""; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgb(220,204,177); mix-blend-mode: multiply; pointer-events: none; z-index: 99999; }
-        
+
         body { margin: 0; background: var(--bg); color: var(--fg); font-family: sans-serif; transition: background 0.3s, color 0.3s; overflow-x: hidden; }
-        button { cursor: pointer; padding: 4px 8px; border: 1px solid rgb(170,170,170); border-radius: 4px; background: rgb(255,255,255); color: rgb(0,0,0); transition: all 0.2s; white-space: nowrap; }
-        button:hover { background: rgb(238,238,238); }
+        button { cursor: pointer; padding: 4px 8px; border: 1px solid var(--btn-bc); border-radius: 4px; background: var(--btn-bg); color: var(--btn-fg); font-size: 13px; transition: all 0.16s; white-space: nowrap; }
+        button:hover { background: var(--btn-hover); }
+        button.open { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
         .c { width: 24px !important; height: 24px !important; min-width: 24px; min-height: 24px; flex: 0 0 auto; border-radius: 50%; padding: 0; border: 2px solid rgba(0,0,0,0.2); box-sizing: border-box; display: flex; justify-content: center; align-items: center; font-size: 11px; font-weight: bold; color: rgba(0,0,0,0.6); }
+        .dark .c { border-color: rgba(255,255,255,0.22); }
         .c:hover { transform: scale(1.2); box-shadow: 0 2px 4px rgba(0,0,0,0.3); }
-        
         #sp-t .c[style*="background:var"] { color: #fff !important; text-shadow: 0px 1px 3px rgba(0,0,0,0.9); font-size: 13px; }
-        
+
         /* Highlight Color Styles */
         [style*="background-color: rgb(255, 1, 1)"], [style*="background-color: rgb(255,1,1)"] { background: var(--c1)!important; color: var(--fg)!important; }
         [style*="background-color: rgb(255, 2, 1)"], [style*="background-color: rgb(255,2,1)"] { background: var(--c2)!important; color: var(--fg)!important; }
@@ -50,41 +68,165 @@
         [style*="background-color: rgb(60, 60, 60)"], [style*="background-color: rgb(60,60,60)"] { background: var(--c15)!important; color: rgb(240,240,240)!important; }
         [style*="background-color: rgb(220, 220, 220)"], [style*="background-color: rgb(220,220,220)"] { background: var(--c16)!important; color: rgb(30,30,30)!important; }
 
-        ruby { ruby-align: center; } rt { font-size: 0.55em; color: rgb(136,136,136); }
-        
-        #sp-t { position: fixed; top: 0; left: 0; width: 100vw; background: var(--tb); padding: 8px 10px; border-bottom: 1px solid var(--bc); display: flex; gap: 8px; z-index: 999; align-items: center; box-sizing: border-box; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
-        #sp-t::-webkit-scrollbar { height: 6px; }
-        #sp-t::-webkit-scrollbar-thumb { background: rgb(170,170,170); border-radius: 3px; }
-        
-        #cnt { position: fixed; bottom: 15px; right: 25px; font-size: 14px; font-weight: bold; background: rgb(228,220,204); padding: 6px 12px; border-radius: 20px; border: 1px solid rgb(200,190,175); box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 999; pointer-events: none; color: rgb(60,60,60); }
-        #about-btn { position: fixed; bottom: 60px; right: 25px; width: 36px; height: 36px; background: #2196F3; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 20px; font-family: serif; font-style: italic; font-weight: bold; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 1000; border: none; transition: all 0.2s; }
+        ruby { ruby-align: center; } rt { font-size: 0.55em; color: var(--fg-muted); }
+
+        /* Compact Top Chrome (exact V.3.71 height when 1 sheet) */
+        #sp-chrome {
+            position: fixed; top: 0; left: 0; width: 100vw; z-index: 999;
+            background: var(--tb); border-bottom: 1px solid var(--bc);
+            box-sizing: border-box;
+        }
+        #sp-t {
+            width: 100%; padding: 6px 10px;
+            display: flex; gap: 6px; align-items: center;
+            box-sizing: border-box; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap;
+        }
+        #sp-t::-webkit-scrollbar, #sp-tabs::-webkit-scrollbar { height: 5px; }
+        #sp-t::-webkit-scrollbar-thumb, #sp-tabs::-webkit-scrollbar-thumb { background: rgb(170,170,170); border-radius: 3px; }
+        .sp-div { border-left: 1px solid rgb(170,170,170); height: 20px; margin: 0 2px; flex: 0 0 auto; }
+        .dark .sp-div { border-color: rgba(255,255,255,0.22); }
+
+        /* Slim Multi-Tab Bar — hidden automatically when only 1 sheet exists */
+        #sp-tabs {
+            display: none; align-items: center; gap: 4px;
+            padding: 3px 10px 4px; overflow-x: auto; white-space: nowrap;
+            border-top: 1px solid rgba(128,128,128,0.16);
+        }
+        body.has-multi-tabs #sp-tabs { display: flex; }
+
+        .sp-tab {
+            display: inline-flex; align-items: center; gap: 5px;
+            height: 23px; padding: 0 7px 0 9px; border-radius: 999px;
+            font-size: 12px; color: var(--fg-muted); background: transparent;
+            border: 1px solid transparent; cursor: pointer; user-select: none;
+            max-width: 165px; flex: 0 0 auto; box-sizing: border-box;
+        }
+        .sp-tab:hover { background: var(--pill-bg); color: var(--fg); }
+        .sp-tab.active {
+            background: var(--pill-active); color: var(--fg); font-weight: bold;
+            border-color: var(--bc);
+        }
+        .sp-tab-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sp-tab-close {
+            width: 16px; height: 16px; border-radius: 50%; border: none; padding: 0;
+            background: transparent; color: var(--fg-muted); font-size: 13px; line-height: 1;
+            display: inline-flex; align-items: center; justify-content: center; opacity: 0.55;
+        }
+        .sp-tab:hover .sp-tab-close, .sp-tab.active .sp-tab-close { opacity: 0.85; }
+        .sp-tab-close:hover { background: rgba(239,68,68,0.2); color: #ef4444; opacity: 1 !important; }
+        #sp-tab-add {
+            width: 22px; height: 22px; border-radius: 50%; border: 1px dashed var(--bc);
+            background: transparent; color: var(--fg-muted); font-size: 14px; line-height: 1;
+            display: inline-flex; align-items: center; justify-content: center; padding: 0; flex: 0 0 auto;
+        }
+        #sp-tab-add:hover { background: var(--pill-hover); color: var(--fg); border-style: solid; }
+
+        /* Compact Popover for Aa (Reading, OLED, Insert, Clear) */
+        .sp-pop {
+            position: fixed; top: 42px; left: 12px; z-index: 10002;
+            min-width: 230px; max-width: calc(100vw - 24px);
+            background: var(--tb-solid); color: var(--fg);
+            border: 1px solid var(--bc); border-radius: 10px;
+            padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.24);
+            display: none; flex-direction: column; gap: 9px;
+            font-size: 13px; box-sizing: border-box;
+        }
+        .sp-pop.open { display: flex; }
+        .pop-sec-label { font-size: 11px; font-weight: bold; color: var(--fg-muted); margin-bottom: 4px; }
+        .pop-row { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+        .pop-pill {
+            flex: 1 1 auto; padding: 4px 8px; border-radius: 6px;
+            border: 1px solid var(--btn-bc); background: var(--btn-bg); color: var(--btn-fg);
+            font-size: 12.5px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+        }
+        .pop-pill:hover { background: var(--btn-hover); }
+        .pop-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: bold; }
+        .pop-item {
+            width: 100%; text-align: left; padding: 6px 8px; border-radius: 6px;
+            border: none; background: transparent; color: var(--fg);
+            font-size: 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+        .pop-item:hover { background: var(--pill-hover); }
+        .pop-item.danger { color: #e53935; }
+        .pop-item.danger:hover { background: rgba(229,57,53,0.12); }
+        .pop-kbd { font-size: 11px; color: var(--fg-muted); font-family: monospace; }
+        .pop-div { height: 1px; background: var(--bc); margin: 1px 0; }
+
+        /* Theme-aware Word Counter & Info Button */
+        #cnt {
+            position: fixed; bottom: 15px; right: 25px; font-size: 14px; font-weight: bold;
+            background: var(--tb); color: var(--fg);
+            padding: 6px 12px; border-radius: 20px; border: 1px solid var(--bc);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); z-index: 999; pointer-events: none;
+            transition: background 0.3s, color 0.3s, border-color 0.3s;
+        }
+        #about-btn {
+            position: fixed; bottom: 60px; right: 25px; width: 36px; height: 36px;
+            background: #2196F3; color: white; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 20px; font-family: serif; font-style: italic; font-weight: bold;
+            cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.3); z-index: 1000; border: none; transition: all 0.2s;
+        }
         #about-btn:hover { background: #1976D2; transform: scale(1.1); }
-        #ed { white-space: pre-wrap; tab-size: 4em; padding: 80px 32px 32px; font-size: 24px; outline: none; min-height: 100vh; box-sizing: border-box; }
-        
-        #float-ui-btn { position: fixed; top: 10px; left: 10px; z-index: 10000; display: none; background: rgb(255,255,255); color: rgb(0,0,0); border: 1px solid rgb(170,170,170); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 14px; align-items: center; justify-content: center; box-shadow: none; }
-        #float-ui-btn:hover { background: rgb(238,238,238); }
+
+        /* Original V.3.71 Typography & Compact Line Spacing */
+        #ed {
+            white-space: pre-wrap; tab-size: 4em;
+            padding: 76px 32px 48px;
+            font-size: 24px; line-height: normal;
+            outline: none; min-height: 100vh; box-sizing: border-box;
+            margin: 0 auto; transition: max-width 0.2s, padding-top 0.18s;
+        }
+        body.has-multi-tabs #ed { padding-top: 104px; }
+        body.ui-hidden #ed { padding-top: 32px; }
+        #ed.w-comfort { max-width: 820px; }
+        #ed.w-narrow { max-width: 600px; }
+        #ed input[type="checkbox"] {
+            width: 0.95em; height: 0.95em; cursor: pointer;
+            vertical-align: -0.15em; margin: 0 6px 0 2px;
+        }
+
+        #float-ui-btn {
+            position: fixed; top: 10px; left: 10px; z-index: 10000; display: none;
+            background: var(--btn-bg); color: var(--btn-fg); border: 1px solid var(--btn-bc);
+            width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+            font-size: 14px; align-items: center; justify-content: center; box-shadow: none;
+        }
+        #float-ui-btn:hover { background: var(--btn-hover); }
+
+        /* Modal Shortcut Grid */
+        .kbd-grid {
+            display: grid; grid-template-columns: auto 1fr; gap: 4px 12px;
+            text-align: left; font-size: 12.5px; margin: 8px 0 4px;
+            padding: 8px 10px; border-radius: 6px; background: var(--pill-bg);
+        }
+        .kbd-grid code {
+            font-family: monospace; font-size: 12px;
+            padding: 1px 5px; border-radius: 4px; background: var(--pill-hover);
+            color: var(--fg); justify-self: start;
+        }
     </style>
 </head>
 <body id="bd">
     <!-- Modals & Crop UI -->
-    <div id="sys-modal" style="position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:9999999;display:none;justify-content:center;align-items:center;">
-        <div style="background:var(--tb);padding:20px;border-radius:8px;max-width:400px;width:90%;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.3);color:var(--fg);border:1px solid var(--bc);">
-            <div id="sys-modal-msg" style="margin-bottom:15px;word-break:break-word;font-size:16px;opacity:0.85;"></div>
-            <input type="text" id="sys-modal-inp" style="display:none;width:100%;margin-bottom:15px;padding:8px;box-sizing:border-box;border-radius:4px;border:1px solid var(--bc);background:var(--bg);color:var(--fg);">
+    <div id="sys-modal" style="position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.6);z-index:9999999;display:none;justify-content:center;align-items:center;padding:16px;box-sizing:border-box;">
+        <div style="background:var(--tb-solid);padding:20px;border-radius:8px;max-width:440px;width:92%;max-height:86vh;overflow-y:auto;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.3);color:var(--fg);border:1px solid var(--bc);">
+            <div id="sys-modal-msg" style="margin-bottom:15px;word-break:break-word;font-size:15px;"></div>
+            <input type="text" id="sys-modal-inp" style="display:none;width:100%;margin-bottom:15px;padding:8px;box-sizing:border-box;border-radius:4px;border:1px solid var(--bc);background:var(--bg);color:var(--fg);font-size:15px;">
             <div style="display:flex;justify-content:center;gap:10px;">
-                <button onclick="window.sysModalOk()" style="background:rgb(33,150,243);color:rgb(255,255,255);border:none;padding:6px 15px;border-radius:4px;font-weight:bold;">ตกลง</button>
-                <button id="sys-modal-cancel" onclick="window.sysModalCancel()" style="display:none;background:rgb(244,67,54);color:rgb(255,255,255);border:none;padding:6px 15px;border-radius:4px;font-weight:bold;">ยกเลิก</button>
+                <button onclick="window.sysModalOk()" style="background:rgb(33,150,243);color:#fff;border:none;padding:6px 15px;border-radius:4px;font-weight:bold;">ตกลง</button>
+                <button id="sys-modal-cancel" onclick="window.sysModalCancel()" style="display:none;background:rgb(244,67,54);color:#fff;border:none;padding:6px 15px;border-radius:4px;font-weight:bold;">ยกเลิก</button>
             </div>
         </div>
     </div>
 
     <div id="qro" style="position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.8);z-index:100000;display:none;justify-content:center;align-items:center;flex-direction:column;cursor:pointer" onclick="this.style.display='none'">
-        <img id="qri" style="background:rgb(255,255,255);padding:20px;border-radius:10px;max-width:80vw;max-height:80vh;display:none">
-        <div id="qrm" style="background:var(--tb);color:var(--fg);border:1px solid var(--bc);padding:8px 20px;border-radius:20px;margin-top:20px;font-size:16px;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,0.2);"></div>
+        <img id="qri" style="background:#fff;padding:20px;border-radius:10px;max-width:80vw;max-height:80vh;display:none">
+        <div id="qrm" style="background:var(--tb-solid);color:var(--fg);border:1px solid var(--bc);padding:8px 20px;border-radius:20px;margin-top:20px;font-size:16px;font-weight:bold;box-shadow:0 2px 8px rgba(0,0,0,0.2);"></div>
     </div>
 
     <div id="cropUI" style="position:fixed;top:0;left:0;width:100vw;height:100vh;z-index:99999;display:none;pointer-events:none;">
-        <div id="cropBox" style="position:absolute;border:2px dashed rgb(255,255,255);outline:9999px solid rgba(0,0,0,0.5);background:transparent !important;pointer-events:auto;cursor:move;" onmousedown="window.cropMD(event)">
+        <div id="cropBox" style="position:absolute;border:2px dashed #fff;outline:9999px solid rgba(0,0,0,0.5);background:transparent !important;pointer-events:auto;cursor:move;" onmousedown="window.cropMD(event)">
             <div class="cr-br" style="position:absolute;bottom:-5px;right:-5px;width:15px;height:15px;background:rgb(33,150,243);cursor:nwse-resize;" onmousedown="window.cropRMD(event)"></div>
             <div style="position:absolute;top:-5px;left:0;transform:translateY(-100%);display:flex;gap:5px;width:max-content;max-width:90vw;flex-wrap:wrap;">
                 <button onclick="window.setCropRatio(null, event)" style="background:rgb(80,80,80);color:#fff;border:1px solid #fff;padding:4px 8px;">Free</button>
@@ -96,8 +238,8 @@
                 <button onclick="window.setCustomCropRatio(event)" style="background:rgb(80,80,80);color:#fff;border:1px solid #fff;padding:4px 8px;">Custom</button>
             </div>
             <div style="position:absolute;bottom:-5px;right:0;transform:translateY(100%);display:flex;gap:5px;">
-                <button onclick="window.confirmCrop(event)" style="background:rgb(33,150,243);color:rgb(255,255,255);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;">✅ ยืนยันถ่าย</button>
-                <button onclick="window.cancelCrop(event)" style="background:rgb(244,67,54);color:rgb(255,255,255);border:none;padding:5px 10px;border-radius:4px;cursor:pointer;">❌ ยกเลิก</button>
+                <button onclick="window.confirmCrop(event)" style="background:rgb(33,150,243);color:#fff;border:none;padding:5px 10px;border-radius:4px;">✅ ยืนยันถ่าย</button>
+                <button onclick="window.cancelCrop(event)" style="background:rgb(244,67,54);color:#fff;border:none;padding:5px 10px;border-radius:4px;">❌ ยกเลิก</button>
             </div>
         </div>
     </div>
@@ -105,93 +247,536 @@
     <!-- Float Toggle UI Button -->
     <div id="float-ui-btn" onclick="window.toggleUI()" title="แสดงแถบเครื่องมือ">🛠️</div>
 
-    <!-- Toolbar: Scratchpad -->
-    <div id="sp-t" contenteditable="false">
-        <button class="c" style="width:28px !important; height:28px !important; font-size:14px; border-radius:6px !important; background:rgb(255,255,255); color:rgb(0,0,0); text-shadow:none !important;" onclick="window.toggleUI()" title="ซ่อนแถบเครื่องมือ">🛠️</button>
-        <span style="border-left:1px solid rgb(170,170,170);height:20px;margin:0 2px"></span>
-        
-        <button class="c" style="background:var(--c1);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,1,1)')" title="Red (Alt+1)">1</button>
-        <button class="c" style="background:var(--c2);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,2,1)')" title="Red-Orange (Alt+2)">2</button>
-        <button class="c" style="background:var(--c3);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,3,1)')" title="Orange (Alt+3)">3</button>
-        <button class="c" style="background:var(--c4);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,4,1)')" title="Yellow-Orange (Alt+4)">4</button>
-        <button class="c" style="background:var(--c5);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,5,1)')" title="Yellow (Alt+5)">5</button>
-        <button class="c" style="background:var(--c6);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,6,1)')" title="Yellow-Green (Alt+6)">6</button>
-        <button class="c" style="background:var(--c7);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,7,1)')" title="Green (Alt+7)">7</button>
-        <button class="c" style="background:var(--c8);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,8,1)')" title="Blue-Green (Alt+8)">8</button>
-        <button class="c" style="background:var(--c9);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,9,1)')" title="Blue (Alt+9)">9</button>
-        <button class="c" style="background:var(--c10);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,10,1)')" title="Blue-Violet (Alt+0)">0</button>
-        <button class="c" style="background:var(--c11);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,11,1)')" title="Violet (Alt+-)">-</button>
-        <button class="c" style="background:var(--c12);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,12,1)')" title="Red-Violet (Alt+=)">=</button>
-        <span style="border-left:1px solid rgb(170,170,170);height:20px;margin:0 2px"></span>
-        <button class="c" style="background:var(--c13);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,13,1)')" title="Brown (Alt+[)">[</button>
-        <button class="c" style="background:var(--c14);" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(255,14,1)')" title="Gray (Alt+])">]</button>
-        <button class="c" style="background:var(--c15); border:2px solid rgb(100,100,100); color:rgba(255,255,255,0.8) !important;" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(60,60,60)')" title="Black (Alt+;)">;</button>
-        <button class="c" style="background:var(--c16); border:2px solid rgb(170,170,170); color:rgba(0,0,0,0.6) !important; text-shadow:none !important;" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'rgb(220,220,220)')" title="White (Alt+')">'</button>
-        <button class="c" onmousedown="event.preventDefault()" onclick="document.execCommand('backColor',false,'transparent')" title="Clear (Alt+\)">\</button>
-        <span style="border-left:1px solid rgb(170,170,170);height:20px;margin:0 2px"></span>
-        
-        <button onclick="window.setTheme('sepia')">Sepia</button>
-        <button onclick="window.setTheme('dark')">Dark</button>
-        <button onclick="window.setTheme('shader')" title="Screen Shader (Alt+M)">🕶️ Shader</button>
-        <span style="border-left:1px solid rgb(170,170,170);height:20px;margin:0 2px"></span>
-        
-        <button onclick="window.fAll()" title="Alt+F">🔍 Highlight</button>
-        <button onclick="window.rAll()" title="Alt+P">🔄 Replace</button>
-        <span style="border-left:1px solid rgb(170,170,170);height:20px;margin:0 2px"></span>
-        
-        <button onclick="document.getElementById('importInput').click()" title="นำเข้าข้อมูล JSON">📥 Import</button>
-        <button onclick="window.exportJSON()" title="ส่งออกข้อมูล JSON">📤 Export</button>
-        <button onclick="window.pngBtnClick()" ondblclick="window.pngBtnDbl()" title="บันทึก PNG — คลิก=ครอป | ดับเบิลคลิก=เต็มจอ (ถามพื้นหลัง ทึบ/ใส)">📸 PNG</button>
-        <button onclick="window.saveFileHTML()" title="Alt+S">💾 HTML</button>
+    <!-- Top Chrome: Compact Classic Toolbar + Auto-hide Multi-Tab Bar -->
+    <div id="sp-chrome" contenteditable="false">
+        <div id="sp-t">
+            <button class="c" style="width:26px !important; height:26px !important; font-size:13px; border-radius:6px !important; background:var(--btn-bg); color:var(--btn-fg); text-shadow:none !important;" onclick="window.toggleUI()" title="ซ่อนแถบเครื่องมือ">🛠️</button>
+            <span class="sp-div"></span>
+
+            <button class="c" style="background:var(--c1);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,1,1)')" title="Red (Alt+1)">1</button>
+            <button class="c" style="background:var(--c2);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,2,1)')" title="Red-Orange (Alt+2)">2</button>
+            <button class="c" style="background:var(--c3);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,3,1)')" title="Orange (Alt+3)">3</button>
+            <button class="c" style="background:var(--c4);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,4,1)')" title="Yellow-Orange (Alt+4)">4</button>
+            <button class="c" style="background:var(--c5);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,5,1)')" title="Yellow (Alt+5)">5</button>
+            <button class="c" style="background:var(--c6);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,6,1)')" title="Yellow-Green (Alt+6)">6</button>
+            <button class="c" style="background:var(--c7);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,7,1)')" title="Green (Alt+7)">7</button>
+            <button class="c" style="background:var(--c8);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,8,1)')" title="Blue-Green (Alt+8)">8</button>
+            <button class="c" style="background:var(--c9);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,9,1)')" title="Blue (Alt+9)">9</button>
+            <button class="c" style="background:var(--c10);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,10,1)')" title="Blue-Violet (Alt+0)">0</button>
+            <button class="c" style="background:var(--c11);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,11,1)')" title="Violet (Alt+-)">-</button>
+            <button class="c" style="background:var(--c12);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,12,1)')" title="Red-Violet (Alt+=)">=</button>
+            <span class="sp-div"></span>
+            <button class="c" style="background:var(--c13);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,13,1)')" title="Brown (Alt+[)">[</button>
+            <button class="c" style="background:var(--c14);" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(255,14,1)')" title="Gray (Alt+])">]</button>
+            <button class="c" style="background:var(--c15); border:2px solid rgb(100,100,100); color:rgba(255,255,255,0.8) !important;" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(60,60,60)')" title="Black (Alt+;)">;</button>
+            <button class="c" style="background:var(--c16); border:2px solid rgb(170,170,170); color:rgba(0,0,0,0.6) !important; text-shadow:none !important;" onmousedown="event.preventDefault()" onclick="window.applyHl('rgb(220,220,220)')" title="White (Alt+')">'</button>
+            <button class="c" onmousedown="event.preventDefault()" onclick="window.applyHl('transparent')" title="Clear (Alt+\)">\</button>
+            <span class="sp-div"></span>
+
+            <button onclick="window.setTheme('sepia')">Sepia</button>
+            <button onclick="window.setTheme('dark')">Dark</button>
+            <button onclick="window.setTheme('shader')" title="Screen Shader (Alt+M)">🕶️ Shader</button>
+            <span class="sp-div"></span>
+
+            <button onclick="window.fAll()" title="ค้นหาเพื่อไฮไลท์ (Alt+F)">🔍 Highlight</button>
+            <button onclick="window.rAll()" title="ค้นหาและแทนที่ (Alt+P)">🔄 Replace</button>
+            <span class="sp-div"></span>
+
+            <button onclick="document.getElementById('importInput').click()" title="นำเข้าข้อมูล JSON">📥 Import</button>
+            <button onclick="window.exportJSON()" title="ส่งออกข้อมูล JSON">📤 Export</button>
+            <button onclick="window.pngBtnClick()" ondblclick="window.pngBtnDbl()" title="บันทึก PNG — คลิก=ครอป | ดับเบิลคลิก=เต็มจอ (ถามพื้นหลัง ทึบ/ใส)">📸 PNG</button>
+            <button onclick="window.saveFileHTML()" title="บันทึกไฟล์ HTML (Alt+S)">💾 HTML</button>
+            <span class="sp-div"></span>
+
+            <button onclick="window.addTab()" title="เพิ่มกระดาษทดแผ่นใหม่ (Alt+T)">➕ แผ่น</button>
+            <button id="btn-pop-view" onmousedown="event.preventDefault()" onclick="window.togglePop('pop-view', this)" title="ขนาดอักษร ความกว้าง ดำสนิท แทรก Checkbox/Ruby และล้างแผ่น">Aa ▾</button>
+        </div>
+
+        <!-- Auto-hide Multi-Tab Bar (visible only when 2+ tabs exist) -->
+        <div id="sp-tabs" role="tablist" aria-label="กระดาษทดหลายแผ่น"></div>
     </div>
-    
+
+    <!-- Popover: Reading Controls, OLED, Insert & Clear (Aa ▾) -->
+    <div id="pop-view" class="sp-pop" contenteditable="false">
+        <div>
+            <div class="pop-sec-label">ขนาดตัวอักษร</div>
+            <div class="pop-row">
+                <button class="pop-pill" onmousedown="event.preventDefault()" onclick="window.stepFontSize(-2)">A−</button>
+                <button id="lbl-font-size" class="pop-pill" onmousedown="event.preventDefault()" onclick="window.setFontSize(24)" title="รีเซ็ตเป็น 24px">24px</button>
+                <button class="pop-pill" onmousedown="event.preventDefault()" onclick="window.stepFontSize(2)">A+</button>
+            </div>
+        </div>
+        <div>
+            <div class="pop-sec-label">ความกว้างหน้ากระดาษ</div>
+            <div class="pop-row">
+                <button class="pop-pill" data-width="full" onmousedown="event.preventDefault()" onclick="window.setWidthMode('full')">เต็มจอ</button>
+                <button class="pop-pill" data-width="comfort" onmousedown="event.preventDefault()" onclick="window.setWidthMode('comfort')">สบายตา</button>
+                <button class="pop-pill" data-width="narrow" onmousedown="event.preventDefault()" onclick="window.setWidthMode('narrow')">แคบ</button>
+            </div>
+        </div>
+        <div>
+            <div class="pop-row">
+                <button class="pop-pill" data-theme-btn="true-black" onclick="window.setTheme('true-black')" title="โหมดดำสนิทถนอมสายตา (OLED)">🌑 ดำสนิท (OLED)</button>
+            </div>
+        </div>
+        <div class="pop-div"></div>
+        <div>
+            <div class="pop-sec-label">แทรกในข้อความ</div>
+            <button class="pop-item" onmousedown="event.preventDefault()" onclick="window.insertCheckbox(); window.closePopovers();">
+                <span>☑️ ช่องติ๊ก (Checkbox)</span><span class="pop-kbd">Alt+C</span>
+            </button>
+            <button class="pop-item" onmousedown="event.preventDefault()" onclick="window.insertRuby(); window.closePopovers();">
+                <span>🔤 คำอ่านเหนือคำ (Ruby)</span><span class="pop-kbd">Alt+R</span>
+            </button>
+        </div>
+        <div class="pop-div"></div>
+        <button class="pop-item danger" onclick="window.clearCurrentTab(); window.closePopovers();">
+            <span>🧹 ล้างข้อความแผ่นนี้</span><span class="pop-kbd">เลิกทำได้</span>
+        </button>
+    </div>
+
     <div id="cnt">0 คำ | 0 อักษร</div>
-    <button id="about-btn" onclick="window.showAbout()" title="เกี่ยวกับ &amp; เครดิต">i</button>
+    <button id="about-btn" onclick="window.showAbout()" title="เกี่ยวกับ คีย์ลัด &amp; เครดิต">i</button>
     <div id="ed" contenteditable="true"></div>
 
     <!-- File Input for JSON Import -->
     <input type="file" id="importInput" style="display:none" accept=".json" onchange="window.importJSON(event)">
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous"></script>
+    <!-- Local Offline-First html2canvas -->
+    <script src="../assets/vendor/html2canvas-1.4.1.min.js"></script>
     <script>
-        const ed = document.getElementById('ed'), cnt = document.getElementById('cnt'),
-              bd = document.getElementById('bd'), qro = document.getElementById('qro'), 
-              qri = document.getElementById('qri'), qrm = document.getElementById('qrm');
-        
+        const ed = document.getElementById('ed'),
+              cnt = document.getElementById('cnt'),
+              bd = document.getElementById('bd'),
+              tabsEl = document.getElementById('sp-tabs'),
+              chromeEl = document.getElementById('sp-chrome');
+
         let uiHidden = false;
         let crDrag = false, crResize = false, crPx, crPy, crW, crH, crL, crT;
         let modalCallback = null;
         let currentCropRatio = null;
+        let savedRange = null;
+
+        // Multi-Tabs & Preferences State
+        let tabs = [];
+        let activeTabId = null;
+        let prefs = { fontSize: 24, widthMode: 'full', trueBlack: false };
+        let lastUndoAction = null;
+
+        function genId() {
+            return 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+        }
+
+        function escapeHTML(str) {
+            return String(str).replace(/[&<>"']/g, function(ch) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+            });
+        }
+
+        function syncCheckboxAttrs() {
+            let boxes = ed.querySelectorAll('input[type="checkbox"]');
+            for (let i = 0; i < boxes.length; i++) {
+                if (boxes[i].checked) boxes[i].setAttribute('checked', 'checked');
+                else boxes[i].removeAttribute('checked');
+            }
+        }
+
+        function updateCounter() {
+            let t = ed.innerText || '';
+            let c = t.replace(/[\r\n]/g, '').length;
+            let w = t.trim() ? t.trim().split(/\s+/).length : 0;
+            cnt.innerText = w + ' คำ | ' + c + ' อักษร';
+        }
+
+        function getActiveTab() {
+            return tabs.find(function(t) { return t.id === activeTabId; }) || tabs[0];
+        }
+
+        function syncActiveTabFromEditor() {
+            syncCheckboxAttrs();
+            let cur = getActiveTab();
+            if (cur) cur.html = ed.innerHTML;
+        }
+
+        // --- UI Visibility & Popovers ---
+        window.closePopovers = function() {
+            document.querySelectorAll('.sp-pop.open').forEach(function(p) { p.classList.remove('open'); });
+            document.querySelectorAll('button.open').forEach(function(b) { b.classList.remove('open'); });
+        };
+
+        window.togglePop = function(id, btn) {
+            let pop = document.getElementById(id);
+            let wasOpen = pop.classList.contains('open');
+            window.closePopovers();
+            if (!wasOpen) {
+                if (id === 'pop-view') refreshViewPopState();
+                pop.classList.add('open');
+                if (btn) {
+                    btn.classList.add('open');
+                    let r = btn.getBoundingClientRect();
+                    let popW = pop.offsetWidth || 240;
+                    let leftPos = Math.max(10, Math.min(r.left, window.innerWidth - popW - 12));
+                    pop.style.left = leftPos + 'px';
+                    pop.style.top = (r.bottom + 6) + 'px';
+                }
+            }
+        };
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.sp-pop') && !e.target.closest('#btn-pop-view')) {
+                window.closePopovers();
+            }
+        });
 
         window.toggleUI = function() {
+            window.closePopovers();
             uiHidden = !uiHidden;
-            if(uiHidden) {
-                document.getElementById('sp-t').style.display = 'none';
+            if (uiHidden) {
+                chromeEl.style.display = 'none';
                 document.getElementById('float-ui-btn').style.display = 'flex';
+                bd.classList.add('ui-hidden');
             } else {
                 document.getElementById('float-ui-btn').style.display = 'none';
-                document.getElementById('sp-t').style.display = 'flex';
+                chromeEl.style.display = 'block';
+                bd.classList.remove('ui-hidden');
             }
         };
 
-        window.showToast = function(msg) {
+        window.showToast = function(msg, durationMs) {
             let t = document.getElementById('sys-toast');
-            if(!t) {
-                t = document.createElement('div'); t.id = 'sys-toast';
-                t.style.cssText = 'position:fixed; bottom:30px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.85); color:#fff; padding:12px 24px; border-radius:30px; z-index:9999999; font-size:15px; opacity:0; transition:opacity 0.3s; pointer-events:none; box-shadow:0 4px 10px rgba(0,0,0,0.3); text-align:center; border: 1px solid rgba(255,255,255,0.1);';
+            if (!t) {
+                t = document.createElement('div');
+                t.id = 'sys-toast';
+                t.style.cssText = 'position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.88);color:#fff;padding:10px 20px;border-radius:30px;z-index:9999999;font-size:14px;opacity:0;transition:opacity 0.25s;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,0.3);text-align:center;border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;gap:10px;max-width:90vw;';
                 document.body.appendChild(t);
             }
-            t.innerHTML = msg; t.style.opacity = '1';
-            if(t.tm) clearTimeout(t.tm);
-            t.tm = setTimeout(() => { t.style.opacity = '0'; }, 3000);
+            t.innerHTML = msg;
+            t.style.opacity = '1';
+            t.style.pointerEvents = msg.indexOf('<button') > -1 ? 'auto' : 'none';
+            if (t.tm) clearTimeout(t.tm);
+            t.tm = setTimeout(function() {
+                t.style.opacity = '0';
+                t.style.pointerEvents = 'none';
+            }, durationMs || 3000);
         };
 
+        // --- Preferences (Font Size, Reading Width, Themes) ---
+        function applyPrefs() {
+            let fs = Math.min(44, Math.max(14, Number(prefs.fontSize) || 24));
+            prefs.fontSize = fs;
+            ed.style.fontSize = fs + 'px';
+
+            ed.classList.remove('w-comfort', 'w-narrow');
+            if (prefs.widthMode === 'comfort') ed.classList.add('w-comfort');
+            else if (prefs.widthMode === 'narrow') ed.classList.add('w-narrow');
+
+            if (prefs.trueBlack && bd.classList.contains('dark')) bd.classList.add('true-black');
+            else if (!prefs.trueBlack) bd.classList.remove('true-black');
+
+            refreshViewPopState();
+        }
+
+        function refreshViewPopState() {
+            let lbl = document.getElementById('lbl-font-size');
+            if (lbl) lbl.textContent = prefs.fontSize + 'px';
+
+            document.querySelectorAll('[data-width]').forEach(function(b) {
+                b.classList.toggle('active', b.getAttribute('data-width') === (prefs.widthMode || 'full'));
+            });
+
+            let isTB = bd.classList.contains('dark') && bd.classList.contains('true-black');
+            document.querySelectorAll('[data-theme-btn="true-black"]').forEach(function(b) {
+                b.classList.toggle('active', isTB);
+            });
+        }
+
+        window.stepFontSize = function(delta) {
+            window.setFontSize((prefs.fontSize || 24) + delta);
+        };
+
+        window.setFontSize = function(px) {
+            prefs.fontSize = Math.min(44, Math.max(14, px));
+            applyPrefs();
+            window.saveBackup();
+        };
+
+        window.setWidthMode = function(mode) {
+            prefs.widthMode = mode;
+            applyPrefs();
+            window.saveBackup();
+        };
+
+        window.setTheme = function(t) {
+            if (t === 'sepia') {
+                prefs.trueBlack = false;
+                bd.classList.remove('true-black');
+                if (window.toggleSepia) window.toggleSepia();
+                else { bd.classList.remove('dark'); bd.classList.toggle('white'); }
+            } else if (t === 'dark') {
+                prefs.trueBlack = false;
+                bd.classList.remove('true-black');
+                if (window.toggleDark) window.toggleDark();
+                else { bd.classList.remove('white'); bd.classList.toggle('dark'); }
+            } else if (t === 'true-black') {
+                if (bd.classList.contains('dark') && bd.classList.contains('true-black')) {
+                    prefs.trueBlack = false;
+                    bd.classList.remove('true-black');
+                } else {
+                    prefs.trueBlack = true;
+                    if (window.setBaseTheme) window.setBaseTheme('dark');
+                    else { bd.classList.remove('white'); bd.classList.add('dark'); }
+                    bd.classList.add('true-black');
+                }
+            } else if (t === 'shader') {
+                bd.classList.toggle('shader');
+            }
+            refreshViewPopState();
+            window.saveBackup();
+        };
+
+        // --- Multi-Tabs Engine (Auto-hidden when only 1 sheet exists) ---
+        function nextDefaultTitle() {
+            let maxNum = 0;
+            tabs.forEach(function(t) {
+                let m = /^แผ่น\s+(\d+)$/.exec(t.title || '');
+                if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+            });
+            return 'แผ่น ' + (maxNum + 1);
+        }
+
+        function renderTabs() {
+            bd.classList.toggle('has-multi-tabs', tabs.length > 1);
+            tabsEl.innerHTML = '';
+            if (tabs.length <= 1) return;
+
+            tabs.forEach(function(tab) {
+                let el = document.createElement('div');
+                el.className = 'sp-tab' + (tab.id === activeTabId ? ' active' : '');
+                el.setAttribute('role', 'tab');
+                el.setAttribute('aria-selected', tab.id === activeTabId ? 'true' : 'false');
+                el.title = tab.title + ' (ดับเบิลคลิกเพื่อเปลี่ยนชื่อ)';
+
+                let titleSpan = document.createElement('span');
+                titleSpan.className = 'sp-tab-title';
+                titleSpan.textContent = tab.title;
+                el.appendChild(titleSpan);
+
+                let closeBtn = document.createElement('button');
+                closeBtn.className = 'sp-tab-close';
+                closeBtn.type = 'button';
+                closeBtn.textContent = '×';
+                closeBtn.title = 'ปิดแผ่นนี้';
+                closeBtn.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    window.closeTab(tab.id);
+                });
+                el.appendChild(closeBtn);
+
+                el.addEventListener('click', function() {
+                    if (tab.id !== activeTabId) window.switchTab(tab.id);
+                });
+                el.addEventListener('dblclick', function(e) {
+                    e.stopPropagation();
+                    window.renameTab(tab.id);
+                });
+
+                tabsEl.appendChild(el);
+            });
+
+            let addBtn = document.createElement('button');
+            addBtn.id = 'sp-tab-add';
+            addBtn.type = 'button';
+            addBtn.textContent = '+';
+            addBtn.title = 'เพิ่มกระดาษทดแผ่นใหม่ (Alt+T)';
+            addBtn.addEventListener('click', function() { window.addTab(); });
+            tabsEl.appendChild(addBtn);
+        }
+
+        window.switchTab = function(id) {
+            syncActiveTabFromEditor();
+            let target = tabs.find(function(t) { return t.id === id; });
+            if (!target) return;
+            activeTabId = target.id;
+            ed.innerHTML = target.html || '';
+            updateCounter();
+            renderTabs();
+            window.saveBackup();
+            ed.focus();
+        };
+
+        window.addTab = function(title, initialHtml) {
+            syncActiveTabFromEditor();
+            let newTab = {
+                id: genId(),
+                title: title || nextDefaultTitle(),
+                html: initialHtml || ''
+            };
+            tabs.push(newTab);
+            activeTabId = newTab.id;
+            ed.innerHTML = newTab.html;
+            updateCounter();
+            renderTabs();
+            window.saveBackup();
+            ed.focus();
+            tabsEl.scrollLeft = tabsEl.scrollWidth;
+        };
+
+        window.renameTab = function(id) {
+            let target = tabs.find(function(t) { return t.id === id; });
+            if (!target) return;
+            window.showPrompt('เปลี่ยนชื่อแผ่น:', target.title, function(val) {
+                if (val && val.trim()) {
+                    target.title = val.trim().slice(0, 32);
+                    renderTabs();
+                    window.saveBackup();
+                }
+            });
+        };
+
+        function isHtmlEmpty(html) {
+            if (!html) return true;
+            let tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            return !tmp.innerText.trim() && !tmp.querySelector('input[type="checkbox"]');
+        }
+
+        window.closeTab = function(id) {
+            syncActiveTabFromEditor();
+            let idx = tabs.findIndex(function(t) { return t.id === id; });
+            if (idx === -1) return;
+            let target = tabs[idx];
+
+            if (tabs.length === 1) {
+                window.clearCurrentTab();
+                return;
+            }
+
+            let hadContent = !isHtmlEmpty(target.html);
+            let prevActive = activeTabId;
+            tabs.splice(idx, 1);
+
+            if (activeTabId === id) {
+                let nextIdx = Math.min(idx, tabs.length - 1);
+                activeTabId = tabs[nextIdx].id;
+                ed.innerHTML = tabs[nextIdx].html || '';
+                updateCounter();
+            }
+            renderTabs();
+            window.saveBackup();
+
+            if (hadContent) {
+                lastUndoAction = { type: 'close', tab: target, index: idx, prevActiveId: prevActive };
+                window.showToast(
+                    'ปิด "' + escapeHTML(target.title) + '" แล้ว ' +
+                    '<button onclick="window.undoTabAction()" style="background:#2196F3;color:#fff;border:none;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:bold;">เลิกทำ</button>',
+                    5000
+                );
+            }
+        };
+
+        window.clearCurrentTab = function() {
+            syncActiveTabFromEditor();
+            let cur = getActiveTab();
+            if (!cur) return;
+            if (isHtmlEmpty(cur.html)) {
+                window.showToast('แผ่นนี้ว่างอยู่แล้วครับ');
+                return;
+            }
+            let prevHtml = cur.html;
+            cur.html = '';
+            ed.innerHTML = '';
+            updateCounter();
+            window.saveBackup();
+            lastUndoAction = { type: 'clear', tabId: cur.id, html: prevHtml };
+            window.showToast(
+                'ล้าง "' + escapeHTML(cur.title) + '" แล้ว ' +
+                '<button onclick="window.undoTabAction()" style="background:#2196F3;color:#fff;border:none;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:bold;">เลิกทำ</button>',
+                5000
+            );
+            ed.focus();
+        };
+
+        window.undoTabAction = function() {
+            if (!lastUndoAction) return;
+            let act = lastUndoAction;
+            lastUndoAction = null;
+            if (act.type === 'close') {
+                syncActiveTabFromEditor();
+                let insertAt = Math.min(act.index, tabs.length);
+                tabs.splice(insertAt, 0, act.tab);
+                activeTabId = act.tab.id;
+                ed.innerHTML = act.tab.html || '';
+                updateCounter();
+                renderTabs();
+                window.saveBackup();
+                window.showToast('↩️ กู้คืน "' + escapeHTML(act.tab.title) + '" แล้ว');
+            } else if (act.type === 'clear') {
+                let target = tabs.find(function(t) { return t.id === act.tabId; });
+                if (target) {
+                    target.html = act.html;
+                    if (activeTabId === target.id) {
+                        ed.innerHTML = target.html;
+                        updateCounter();
+                    }
+                    window.saveBackup();
+                    window.showToast('↩️ กู้คืนข้อความแล้ว');
+                }
+            }
+        };
+
+        // --- Editor Helpers (Highlight, Checkbox, Ruby) ---
+        window.applyHl = function(color) {
+            document.execCommand('backColor', false, color);
+            window.saveBackup();
+        };
+
+        window.insertCheckbox = function() {
+            if (document.activeElement !== ed) ed.focus();
+            document.execCommand('insertHTML', false, '<input type="checkbox">&nbsp;');
+            window.saveBackup();
+        };
+
+        window.insertRuby = function() {
+            let sel = window.getSelection();
+            let text = sel ? sel.toString() : '';
+            if (!text || !ed.contains(sel.anchorNode)) {
+                window.showToast('คลุมข้อความก่อน แล้วกด 🔤 คำอ่าน (หรือ Alt+R) ครับ');
+                return;
+            }
+            savedRange = sel.getRangeAt(0).cloneRange();
+            window.showPrompt('คำอ่านของ: ' + escapeHTML(text), '', function(p) {
+                if (p && savedRange) {
+                    ed.focus();
+                    let s2 = window.getSelection();
+                    s2.removeAllRanges();
+                    s2.addRange(savedRange);
+                    document.execCommand('insertHTML', false, '<ruby>' + escapeHTML(text) + '<rt>' + escapeHTML(p) + '</rt></ruby>');
+                    window.saveBackup();
+                }
+                savedRange = null;
+            });
+        };
+
+        // --- About / Shortcuts Modal ---
         window.showAbout = function() {
             let msg = `
-                <h2 style="margin-top:0;">ScratchPad V.3.71 (Standalone)</h2>
-                <p>กระดาษทดชั่วคราว ขีดเขียน ลงสี เซฟได้</p>
-                <p style="font-size:14px; text-align:left;">พิมพ์/ขีดเขียนได้เลย งานถูกเก็บในเครื่องนี้อัตโนมัติ<br>ย้ายข้ามเครื่อง: <b>Export</b> เป็นไฟล์ → อีกเครื่อง <b>Import</b></p>
-                <hr style="border-color:var(--bc); margin:15px 0;">
+                <h2 style="margin-top:0;margin-bottom:4px;">ScratchPad V.3.81 (Standalone)</h2>
+                <p style="margin-top:0;">กระดาษทดชั่วคราว ขีดเขียน ลงสี เซฟได้</p>
+                <div class="kbd-grid">
+                    <code>Alt+1..0 - = [ ] ; '</code><span>ไฮไลท์ 16 สี</span>
+                    <code>Alt+\\</code><span>ล้างสีไฮไลท์</span>
+                    <code>Alt+C</code><span>แทรกช่องติ๊ก Checkbox</span>
+                    <code>Alt+R</code><span>ใส่คำอ่านเหนือคำ (Ruby)</span>
+                    <code>Alt+F / Alt+P</code><span>ค้นหาไฮไลท์ / แทนที่</span>
+                    <code>Alt+T</code><span>เพิ่มกระดาษทดแผ่นใหม่</span>
+                    <code>Alt+M</code><span>เปิด/ปิด Screen Shader</span>
+                    <code>Alt+S / Alt+B</code><span>บันทึก HTML / คัดลอก Bookmark</span>
+                </div>
+                <p style="font-size:13.5px; text-align:left; margin-top:10px;">
+                    • กด <b>➕ แผ่น</b> เพื่อเพิ่มกระดาษทดหลายแผ่น (ดับเบิลคลิกชื่อแผ่นเพื่อเปลี่ยนชื่อ)<br>
+                    • ย้ายข้ามเครื่อง: <b>Export</b> เป็นไฟล์ → อีกเครื่อง <b>Import</b>
+                </p>
+                <hr style="border-color:var(--bc); margin:14px 0;">
                 <p style="font-size:14px; text-align:left;">
                     <b>การแบ่งปัน (เครดิต):</b><br>
                     สร้างสรรค์สำหรับใช้ส่วนตัว และเผยแผ่เป็นธรรมทานโดย : <br>
@@ -212,54 +797,75 @@
         window.showAlert = function(msg) {
             let modal = document.getElementById('sys-modal');
             modal.style.alignItems = 'center';
-            modal.style.paddingTop = '0';
+            modal.style.paddingTop = '16px';
             document.getElementById('sys-modal-msg').innerHTML = msg;
             document.getElementById('sys-modal-inp').style.display = 'none';
             document.getElementById('sys-modal-cancel').style.display = 'none';
-            document.getElementById('sys-modal').style.display = 'flex';
+            modal.style.display = 'flex';
             modalCallback = null;
         };
 
         window.showPrompt = function(msg, def, cb, top) {
             let modal = document.getElementById('sys-modal');
             modal.style.alignItems = top ? 'flex-start' : 'center';
-            modal.style.paddingTop = top ? '40px' : '0';
+            modal.style.paddingTop = top ? '48px' : '16px';
             document.getElementById('sys-modal-msg').innerHTML = msg;
             let inp = document.getElementById('sys-modal-inp');
             inp.style.display = 'block'; inp.value = def || '';
             document.getElementById('sys-modal-cancel').style.display = 'inline-block';
             modal.style.display = 'flex';
-            modalCallback = cb; inp.focus();
+            modalCallback = cb; inp.focus(); inp.select();
         };
 
-        window.sysModalOk = function() { document.getElementById('sys-modal').style.display = 'none'; if (modalCallback) modalCallback(document.getElementById('sys-modal-inp').value); };
-        window.sysModalCancel = function() { document.getElementById('sys-modal').style.display = 'none'; if (modalCallback) modalCallback(null); };
-        document.getElementById('sys-modal-inp').addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); window.sysModalOk(); } });
-
-        window.setTheme = function(t) {
-            if(t === 'sepia') window.toggleSepia();
-            else if(t === 'dark') window.toggleDark();
-            else if(t === 'shader') bd.classList.toggle('shader');
+        window.sysModalOk = function() {
+            document.getElementById('sys-modal').style.display = 'none';
+            let cb = modalCallback; modalCallback = null;
+            if (cb) cb(document.getElementById('sys-modal-inp').value);
         };
+        window.sysModalCancel = function() {
+            document.getElementById('sys-modal').style.display = 'none';
+            let cb = modalCallback; modalCallback = null;
+            if (cb) cb(null);
+        };
+        document.getElementById('sys-modal-inp').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') { e.preventDefault(); window.sysModalOk(); }
+        });
+        document.getElementById('sys-modal').addEventListener('click', function(e) {
+            if (e.target === this) window.sysModalCancel();
+        });
 
+        // --- Storage, Backup, Export & Import (Backwards Compatible with workspace_backup) ---
         window.saveBackup = function() {
             try {
-                let data = { scratchpad: ed.innerHTML };
-                // Using general workspace key for backwards compatibility
+                syncActiveTabFromEditor();
+                let cur = getActiveTab();
+                let payload = {
+                    scratchpad: cur ? cur.html : ed.innerHTML,
+                    tabs: tabs,
+                    activeTabId: activeTabId,
+                    prefs: prefs
+                };
                 let oldBackup = localStorage.getItem('workspace_backup');
                 if (oldBackup) {
                     try {
                         let parsed = JSON.parse(oldBackup);
-                        parsed.scratchpad = ed.innerHTML;
-                        localStorage.setItem('workspace_backup', JSON.stringify(parsed));
-                        return;
+                        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                            parsed.scratchpad = payload.scratchpad;
+                            parsed.tabs = payload.tabs;
+                            parsed.activeTabId = payload.activeTabId;
+                            parsed.prefs = payload.prefs;
+                            localStorage.setItem('workspace_backup', JSON.stringify(parsed));
+                            return;
+                        }
                     } catch(e) {}
                 }
-                localStorage.setItem('workspace_backup', JSON.stringify(data));
+                localStorage.setItem('workspace_backup', JSON.stringify(payload));
             } catch(e) {}
         };
 
         window.saveFileHTML = function() {
+            window.closePopovers();
+            syncActiveTabFromEditor();
             let clone = document.documentElement.cloneNode(true);
             let a = document.createElement('a');
             a.href = 'data:text/html;charset=utf-8,' + encodeURIComponent('<!DOCTYPE html>\n' + clone.outerHTML);
@@ -269,6 +875,7 @@
         };
 
         window.copyBookmark = function() {
+            syncActiveTabFromEditor();
             let clone = document.documentElement.cloneNode(true);
             let htmlStr = '<!DOCTYPE html>\n' + clone.outerHTML;
             let dataUri = 'data:text/html;charset=utf-8,' + encodeURIComponent(htmlStr);
@@ -284,10 +891,19 @@
         };
 
         window.exportJSON = function() {
-            let data = { scratchpad: ed.innerHTML };
-            let dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data));
-            let a = document.createElement('a'); a.href = dataStr; a.download = "scratchpad_data_" + Date.now() + ".json"; a.click();
-            window.showToast('📤 ส่งออกไฟล์ JSON สำเร็จ!');
+            syncActiveTabFromEditor();
+            let cur = getActiveTab();
+            let data = {
+                scratchpad: cur ? cur.html : ed.innerHTML,
+                tabs: tabs,
+                activeTabId: activeTabId,
+                prefs: prefs
+            };
+            let blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+            let u = URL.createObjectURL(blob);
+            let a = document.createElement('a'); a.href = u; a.download = "scratchpad_data_" + Date.now() + ".json"; a.click();
+            setTimeout(function() { URL.revokeObjectURL(u); }, 2000);
+            window.showToast('📤 ส่งออกไฟล์ JSON สำเร็จ (' + tabs.length + ' แผ่น)');
         };
 
         window.importJSON = function(e) {
@@ -295,39 +911,76 @@
             let reader = new FileReader();
             reader.onload = function(evt) {
                 try {
-                    let text = evt.target.result;
-                    let data = JSON.parse(text);
-                    
-                    if (data.scratchpad !== undefined) {
-                        ed.innerHTML = data.scratchpad;
-                    } else if (typeof data === "string") {
-                        ed.innerHTML = data;
+                    let data = JSON.parse(evt.target.result);
+
+                    if (data && Array.isArray(data.tabs) && data.tabs.length > 0) {
+                        tabs = data.tabs.map(function(t, idx) {
+                            return {
+                                id: t.id || genId(),
+                                title: (t.title && String(t.title).trim()) ? String(t.title).trim() : ('แผ่น ' + (idx + 1)),
+                                html: typeof t.html === 'string' ? t.html : ''
+                            };
+                        });
+                        activeTabId = (data.activeTabId && tabs.some(function(t) { return t.id === data.activeTabId; }))
+                            ? data.activeTabId : tabs[0].id;
+                        if (data.prefs && typeof data.prefs === 'object') {
+                            prefs = Object.assign({ fontSize: 24, widthMode: 'full', trueBlack: false }, data.prefs);
+                            applyPrefs();
+                        }
+                        let cur = getActiveTab();
+                        ed.innerHTML = cur ? cur.html : '';
+                        updateCounter();
+                        renderTabs();
+                        window.saveBackup();
+                        window.showToast('✅ อิมพอร์ตสำเร็จ (' + tabs.length + ' แผ่น)');
+                    } else if (data && data.scratchpad !== undefined) {
+                        syncActiveTabFromEditor();
+                        let cur = getActiveTab();
+                        if (cur && isHtmlEmpty(cur.html)) {
+                            cur.html = data.scratchpad;
+                            ed.innerHTML = cur.html;
+                            updateCounter();
+                            window.saveBackup();
+                        } else {
+                            window.addTab(null, data.scratchpad);
+                        }
+                        window.showToast('✅ อิมพอร์ตข้อมูลสำเร็จเรียบร้อยครับ!');
+                    } else if (typeof data === 'string') {
+                        syncActiveTabFromEditor();
+                        let cur = getActiveTab();
+                        if (cur && isHtmlEmpty(cur.html)) {
+                            cur.html = data;
+                            ed.innerHTML = cur.html;
+                            updateCounter();
+                            window.saveBackup();
+                        } else {
+                            window.addTab(null, data);
+                        }
+                        window.showToast('✅ อิมพอร์ตข้อมูลสำเร็จเรียบร้อยครับ!');
                     } else {
-                        window.showToast("⚠️ ไม่พบข้อมูลสมุดทดในไฟล์นี้");
-                        return;
+                        window.showToast('⚠️ ไม่พบข้อมูลสมุดทดในไฟล์นี้');
                     }
-                    
-                    let t = ed.innerText, c = t.replace(/[\r\n]/g, '').length, w = t.trim() ? t.trim().split(/\s+/).length : 0;
-                    cnt.innerText = w + ' คำ | ' + c + ' อักษร';
-                    window.saveBackup();
-                    window.showToast("✅ อิมพอร์ตข้อมูลสำเร็จเรียบร้อยครับ!");
-                } catch (err) { console.error(err); window.showAlert("เกิดข้อผิดพลาดในการอ่านไฟล์: ไฟล์อาจไม่ใช่เวอร์ชันที่รองรับ หรือข้อมูลสูญหาย<br><br>รายละเอียด Error: " + err.message); }
+                } catch (err) {
+                    console.error(err);
+                    window.showAlert("เกิดข้อผิดพลาดในการอ่านไฟล์: ไฟล์อาจไม่ใช่เวอร์ชันที่รองรับ หรือข้อมูลสูญหาย<br><br>รายละเอียด Error: " + err.message);
+                }
             };
-            reader.readAsText(file); e.target.value = ""; 
+            reader.readAsText(file); e.target.value = "";
         };
 
+        // --- Find & Highlight / Replace ---
         function hlColor(m) { return m === '0' ? 'transparent' : (m === '15' ? 'rgb(60,60,60)' : (m === '16' ? 'rgb(220,220,220)' : 'rgb(255,' + m + ',1)')); }
 
         function askHlColor(cb) {
             if (document.getElementById('hl-color-ask')) return;
             let ov = document.createElement('div');
             ov.id = 'hl-color-ask';
-            ov.style.cssText = 'position:fixed;top:40px;left:0;width:100vw;z-index:9999999;display:flex;justify-content:center;';
+            ov.style.cssText = 'position:fixed;top:44px;left:0;width:100vw;z-index:9999999;display:flex;justify-content:center;';
             let card = document.createElement('div');
-            card.style.cssText = 'background:var(--tb);color:var(--fg);border:1px solid var(--bc);border-radius:8px;padding:14px 16px;box-shadow:0 4px 12px rgba(0,0,0,.3);text-align:center;';
+            card.style.cssText = 'background:var(--tb-solid);color:var(--fg);border:1px solid var(--bc);border-radius:8px;padding:14px 16px;box-shadow:0 4px 12px rgba(0,0,0,.3);text-align:center;';
             let html = '<div style="margin-bottom:10px;font-size:15px;opacity:.85;">เลือกสีไฮไลท์</div><div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:center;max-width:340px;">';
             for (let m = 1; m <= 16; m++) {
-                html += '<button data-hl="' + m + '" style="width:26px;height:26px;border-radius:4px;border:1px solid var(--bc);cursor:pointer;background:' + hlColor(String(m)) + ';"></button>';
+                html += '<button data-hl="' + m + '" style="width:26px;height:26px;border-radius:4px;border:1px solid var(--bc);cursor:pointer;background:var(--c' + m + ');"></button>';
             }
             html += '</div><button data-hl="0" style="margin-top:10px;background:transparent;border:1px solid var(--bc);border-radius:6px;padding:6px 14px;cursor:pointer;color:var(--fg);">🚫 ล้างสี</button> <button data-hl="cancel" style="margin-top:10px;background:transparent;border:none;color:var(--fg);cursor:pointer;font-size:13px;text-decoration:underline;">ยกเลิก</button>';
             card.innerHTML = html;
@@ -341,14 +994,85 @@
             document.body.appendChild(ov);
         }
 
-        window.fAll = function() { window.showPrompt('ค้นหาเพื่อไฮไลท์:', '', function(t) { if(!t) return; askHlColor(function(m) { window.getSelection().collapse(ed, 0); while(window.find(t, false, false, false)) { document.execCommand('backColor', false, hlColor(m)); } window.saveBackup(); }); }, true); };
-        window.rAll = function() { window.showPrompt('ค้นหาเพื่อแทนที่:', '', function(f) { if(!f) return; window.showPrompt('แทนที่ด้วย (เว้นว่างเพื่อลบ):', '', function(r) { if(r != null) { let c = 0; window.getSelection().collapse(ed, 0); while(window.find(f, false, false, false)) { if(r === '') document.execCommand('delete'); else document.execCommand('insertText', false, r); c++; } window.saveBackup(); window.showToast('✅ แทนที่สำเร็จ ' + c + ' จุด'); } }, true); }, true); };
+        window.fAll = function() {
+            window.closePopovers();
+            window.showPrompt('ค้นหาเพื่อไฮไลท์:', '', function(t) {
+                if (!t) return;
+                askHlColor(function(m) {
+                    window.getSelection().collapse(ed, 0);
+                    while (window.find(t, false, false, false)) {
+                        document.execCommand('backColor', false, hlColor(m));
+                    }
+                    window.saveBackup();
+                });
+            }, true);
+        };
 
-        ed.addEventListener('input', function() { 
-            let t = ed.innerText, c = t.replace(/[\r\n]/g, '').length, w = t.trim() ? t.trim().split(/\s+/).length : 0; 
-            cnt.innerText = w + ' คำ | ' + c + ' อักษร'; 
-            window.saveBackup(); 
+        window.rAll = function() {
+            window.closePopovers();
+            window.showPrompt('ค้นหาเพื่อแทนที่:', '', function(f) {
+                if (!f) return;
+                window.showPrompt('แทนที่ด้วย (เว้นว่างเพื่อลบ):', '', function(r) {
+                    if (r != null) {
+                        let c = 0;
+                        window.getSelection().collapse(ed, 0);
+                        while (window.find(f, false, false, false)) {
+                            if (r === '') document.execCommand('delete');
+                            else document.execCommand('insertText', false, r);
+                            c++;
+                        }
+                        updateCounter();
+                        window.saveBackup();
+                        window.showToast('✅ แทนที่สำเร็จ ' + c + ' จุด');
+                    }
+                }, true);
+            }, true);
+        };
+
+        // --- Editor Events (Input & Checkbox Persistence) ---
+        ed.addEventListener('input', function() {
+            updateCounter();
+            window.saveBackup();
         });
+
+        ed.addEventListener('change', function(e) {
+            if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'checkbox') {
+                if (e.target.checked) e.target.setAttribute('checked', 'checked');
+                else e.target.removeAttribute('checked');
+                window.saveBackup();
+            }
+        });
+
+        // --- PNG Export (Offline-first via local html2canvas) ---
+        function hideUIForCapture() {
+            window.closePopovers();
+            chromeEl.style.display = 'none';
+            cnt.style.display = 'none';
+            document.getElementById('about-btn').style.display = 'none';
+            document.getElementById('float-ui-btn').style.display = 'none';
+            let hub = document.getElementById('hub-back-link');
+            let sw = document.getElementById('tool-switch-btn');
+            let fl = document.getElementById('tool-switch-flyout');
+            if (hub) hub.style.display = 'none';
+            if (sw) sw.style.display = 'none';
+            if (fl) fl.style.display = 'none';
+        }
+
+        function restoreUI() {
+            if (!uiHidden) {
+                chromeEl.style.display = 'block';
+                cnt.style.display = 'block';
+                document.getElementById('about-btn').style.display = 'flex';
+            } else {
+                document.getElementById('float-ui-btn').style.display = 'flex';
+                cnt.style.display = 'block';
+                document.getElementById('about-btn').style.display = 'flex';
+            }
+            let hub = document.getElementById('hub-back-link');
+            let sw = document.getElementById('tool-switch-btn');
+            if (hub) hub.style.display = 'inline-flex';
+            if (sw) sw.style.display = 'inline-flex';
+        }
 
         window.setCropRatio = function(r, e) { e.stopPropagation(); currentCropRatio = r; let cb = document.getElementById('cropBox'); if (r) { let w = parseFloat(cb.style.width || window.innerWidth * 0.8); if (w > 0) cb.style.height = (w / r) + 'px'; } };
         window.setCustomCropRatio = function(e) { e.stopPropagation(); window.showPrompt('กำหนดสัดส่วน (เช่น 16:9 หรือ 1920x1080):', '', function(val) { if(!val) return; let r; val = val.toLowerCase().replace(/\s/g, ''); if(val.includes(':')) { let p = val.split(':'); r = parseFloat(p[0]) / parseFloat(p[1]); } else if(val.includes('x')) { let p = val.split('x'); r = parseFloat(p[0]) / parseFloat(p[1]); } else { window.showAlert('โปรดพิมพ์สัดส่วนโดยใช้ : หรือ x ครับ (เช่น 16:9 หรือ 1920x1080)'); return; } if(r && !isNaN(r)) { window.setCropRatio(r, {stopPropagation:function(){}}); } else { window.showAlert('สัดส่วนไม่ถูกต้องครับ'); } }); };
@@ -357,86 +1081,137 @@
 
         let pngTimer = null;
         window.doExportClick = function() {
-            if(pngTimer) clearTimeout(pngTimer);
+            if (typeof html2canvas === 'undefined') { window.showToast('⚠️ ไม่พบไลบรารีถ่ายภาพ (html2canvas)'); return; }
+            if (pngTimer) clearTimeout(pngTimer);
             pngTimer = setTimeout(function() {
                 pngTimer = null; window.setCropRatio(null, {stopPropagation: function(){}});
                 document.getElementById('cropUI').style.display = 'block';
-                document.getElementById('sp-t').style.display = 'none';
-                document.getElementById('cnt').style.display = 'none';
-                document.getElementById('about-btn').style.display = 'none';
-                document.getElementById('float-ui-btn').style.display = 'none';
-                let cb = document.getElementById('cropBox'); cb.style.left = (window.innerWidth * 0.1) + 'px'; cb.style.top = (window.innerHeight * 0.1) + 'px'; cb.style.width = (window.innerWidth * 0.8) + 'px'; cb.style.height = (window.innerHeight * 0.8) + 'px';
+                hideUIForCapture();
+                let cb = document.getElementById('cropBox');
+                cb.style.left = (window.innerWidth * 0.1) + 'px';
+                cb.style.top = (window.innerHeight * 0.1) + 'px';
+                cb.style.width = (window.innerWidth * 0.8) + 'px';
+                cb.style.height = (window.innerHeight * 0.8) + 'px';
             }, 250);
         };
-        
+
         window.doExportDblClick = function() {
-            if(pngTimer) { clearTimeout(pngTimer); pngTimer = null; }
-            document.getElementById('sp-t').style.display = 'none';
-            document.getElementById('cnt').style.display = 'none';
-            document.getElementById('about-btn').style.display = 'none';
-            document.getElementById('float-ui-btn').style.display = 'none';
+            if (typeof html2canvas === 'undefined') { window.showToast('⚠️ ไม่พบไลบรารีถ่ายภาพ (html2canvas)'); return; }
+            if (pngTimer) { clearTimeout(pngTimer); pngTimer = null; }
+            hideUIForCapture();
             html2canvas(document.body, { scale: 2, backgroundColor: window.__pngTransparent ? null : window.getComputedStyle(document.body).backgroundColor, width: window.innerWidth, height: window.innerHeight }).then(function(c) { let a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'scratchpad_full_' + Date.now() + '.png'; a.click(); restoreUI(); });
         };
-        
+
         window.confirmCrop = function(e) { e.stopPropagation(); let cb = document.getElementById('cropBox'); let rect = cb.getBoundingClientRect(); document.getElementById('cropUI').style.display = 'none'; html2canvas(document.body, { x: rect.left, y: rect.top, width: rect.width, height: rect.height, scale: 2, backgroundColor: window.__pngTransparent ? null : window.getComputedStyle(document.body).backgroundColor }).then(function(c) { let a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = 'scratchpad_crop_' + Date.now() + '.png'; a.click(); restoreUI(); }); };
         window.cancelCrop = function(e) { e.stopPropagation(); document.getElementById('cropUI').style.display = 'none'; restoreUI(); };
 
-        function restoreUI() {
-            if(!uiHidden) {
-                document.getElementById('sp-t').style.display = 'flex';
-                document.getElementById('cnt').style.display = 'block';
-                document.getElementById('about-btn').style.display = 'flex';
-            } else {
-                document.getElementById('float-ui-btn').style.display = 'flex';
-            }
-        }
-
         window.addEventListener('mousemove', function(e) {
-            if(crDrag) { let cb = document.getElementById('cropBox'); cb.style.left = (crL + e.clientX - crPx) + 'px'; cb.style.top = (crT + e.clientY - crPy) + 'px'; return; }
-            if(crResize) { let cb = document.getElementById('cropBox'); let nw = Math.max(50, crW + e.clientX - crPx); let nh = Math.max(50, crH + e.clientY - crPy); if(currentCropRatio) nh = nw / currentCropRatio; cb.style.width = nw + 'px'; cb.style.height = nh + 'px'; return; }
+            if (crDrag) { let cb = document.getElementById('cropBox'); cb.style.left = (crL + e.clientX - crPx) + 'px'; cb.style.top = (crT + e.clientY - crPy) + 'px'; return; }
+            if (crResize) { let cb = document.getElementById('cropBox'); let nw = Math.max(50, crW + e.clientX - crPx); let nh = Math.max(50, crH + e.clientY - crPy); if (currentCropRatio) nh = nw / currentCropRatio; cb.style.width = nw + 'px'; cb.style.height = nh + 'px'; return; }
         });
 
-        window.addEventListener('mouseup', function(e) {
-            if(crDrag) crDrag = false; if(crResize) crResize = false;
+        window.addEventListener('mouseup', function() {
+            if (crDrag) crDrag = false;
+            if (crResize) crResize = false;
         });
 
+        // --- Keyboard Shortcuts ---
         window.addEventListener('keydown', function(e) {
-            if(e.key === 'Tab') {
-                let active = document.activeElement;
-                if((active && active.isContentEditable) || document.activeElement === document.body) { e.preventDefault(); if(!active || !active.isContentEditable) { ed.focus(); } document.execCommand('insertText', false, '\t'); return; }
+            if (e.key === 'Escape') {
+                if (document.getElementById('sys-modal').style.display === 'flex') { window.sysModalCancel(); return; }
+                let hlAsk = document.getElementById('hl-color-ask');
+                if (hlAsk) { hlAsk.remove(); return; }
+                if (document.getElementById('cropUI').style.display === 'block') { window.cancelCrop(e); return; }
+                window.closePopovers();
+                return;
             }
-            if(e.altKey || (e.getModifierState && e.getModifierState('AltGraph'))) {
+            if (e.key === 'Tab') {
+                let active = document.activeElement;
+                if ((active && active.isContentEditable) || document.activeElement === document.body) {
+                    e.preventDefault();
+                    if (!active || !active.isContentEditable) ed.focus();
+                    document.execCommand('insertText', false, '\t');
+                    return;
+                }
+            }
+            if (e.altKey || (e.getModifierState && e.getModifierState('AltGraph'))) {
                 let c = e.code;
-                if(c === 'KeyS') { e.preventDefault(); window.saveFileHTML(); }
-                if(c === 'KeyM') { e.preventDefault(); document.getElementById('bd').classList.toggle('shader'); }
-                if(c === 'KeyB') { e.preventDefault(); window.copyBookmark(); }
-                if(c === 'KeyF') { e.preventDefault(); window.fAll(); }
-                if(c === 'KeyP') { e.preventDefault(); window.rAll(); }
-                if(c === 'KeyC') { e.preventDefault(); document.execCommand('insertHTML', false, '<input type="checkbox" style="width:24px;height:24px;cursor:pointer;vertical-align:-4px;margin:0 8px;">&nbsp;'); }
-                if(c === 'KeyR') { e.preventDefault(); let s = window.getSelection().toString(); if(s) { window.showPrompt('คำอ่าน: ' + s, '', function(p) { if(p) document.execCommand('insertHTML', false, '<ruby>' + s + '<rt>' + p + '</rt></ruby>'); window.saveBackup(); }); } }
+                if (c === 'KeyS') { e.preventDefault(); window.saveFileHTML(); }
+                if (c === 'KeyM') { e.preventDefault(); window.setTheme('shader'); }
+                if (c === 'KeyB') { e.preventDefault(); window.copyBookmark(); }
+                if (c === 'KeyF') { e.preventDefault(); window.fAll(); }
+                if (c === 'KeyP') { e.preventDefault(); window.rAll(); }
+                if (c === 'KeyC') { e.preventDefault(); window.insertCheckbox(); }
+                if (c === 'KeyR') { e.preventDefault(); window.insertRuby(); }
+                if (c === 'KeyT') { e.preventDefault(); window.addTab(); }
                 let i = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal', 'BracketLeft', 'BracketRight', 'Semicolon', 'Quote', 'Backslash'].indexOf(c);
-                if(i > -1) { e.preventDefault(); document.execCommand('backColor', false, i === 16 ? 'transparent' : (i === 14 ? 'rgb(60,60,60)' : (i === 15 ? 'rgb(220,220,220)' : 'rgb(255,' + (i + 1) + ',1)'))); window.saveBackup(); }
+                if (i > -1) {
+                    e.preventDefault();
+                    window.applyHl(i === 16 ? 'transparent' : (i === 14 ? 'rgb(60,60,60)' : (i === 15 ? 'rgb(220,220,220)' : 'rgb(255,' + (i + 1) + ',1)')));
+                }
             }
         });
 
-        window.onbeforeunload = function(e) { if(ed.innerText.trim()) { e.preventDefault(); e.returnValue = ''; } };
+        // Prevent accidental tab close when any sheet has content
+        window.onbeforeunload = function(e) {
+            let hasContent = (ed.innerText && ed.innerText.trim().length > 0) || tabs.some(function(t) { return !isHtmlEmpty(t.html); });
+            if (hasContent) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        };
 
+        // --- Initialization & Legacy Migration ---
         function init() {
-            let loaded = false;
+            let loadedTabs = false;
             try {
                 let backup = localStorage.getItem('workspace_backup');
-                if(backup) {
+                if (backup) {
                     let data = JSON.parse(backup);
-                    if(data.scratchpad !== undefined && data.scratchpad !== "") { ed.innerHTML = data.scratchpad; loaded = true; }
+                    if (data && Array.isArray(data.tabs) && data.tabs.length > 0) {
+                        tabs = data.tabs.map(function(t, idx) {
+                            return {
+                                id: t.id || genId(),
+                                title: (t.title && String(t.title).trim()) ? String(t.title).trim() : ('แผ่น ' + (idx + 1)),
+                                html: typeof t.html === 'string' ? t.html : ''
+                            };
+                        });
+                        activeTabId = (data.activeTabId && tabs.some(function(t) { return t.id === data.activeTabId; }))
+                            ? data.activeTabId : tabs[0].id;
+                        loadedTabs = true;
+                    } else if (data && data.scratchpad !== undefined) {
+                        let t1 = { id: genId(), title: 'แผ่น 1', html: data.scratchpad || '' };
+                        tabs = [t1];
+                        activeTabId = t1.id;
+                        loadedTabs = true;
+                    }
+                    if (data && data.prefs && typeof data.prefs === 'object') {
+                        prefs = Object.assign({ fontSize: 24, widthMode: 'full', trueBlack: false }, data.prefs);
+                    }
                 }
             } catch(e) {}
-            
-            let t = ed.innerText, c = t.replace(/[\r\n]/g, '').length, w = t.trim() ? t.trim().split(/\s+/).length : 0;
-            cnt.innerText = w + ' คำ | ' + c + ' อักษร';
+
+            if (!loadedTabs) {
+                let first = { id: genId(), title: 'แผ่น 1', html: '' };
+                tabs = [first];
+                activeTabId = first.id;
+            }
+
+            let cur = getActiveTab();
+            ed.innerHTML = cur ? (cur.html || '') : '';
+            applyPrefs();
+            renderTabs();
+            updateCounter();
             ed.focus();
+
+            // Re-sync OLED state after shared.js applies global hub_theme
+            setTimeout(function() {
+                if (prefs.trueBlack && bd.classList.contains('dark')) bd.classList.add('true-black');
+                refreshViewPopState();
+            }, 220);
         }
-        
-        window.addEventListener('DOMContentLoaded', () => {
+
+        window.addEventListener('DOMContentLoaded', function() {
             try { init(); } catch(err) { console.error("Initialization Error:", err); }
         });
     </script>
