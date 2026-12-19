@@ -644,3 +644,51 @@ generated page and saved standalone HTML therefore stay self-contained.
   paint fallbacks, and zero throttled paints.
 - User interaction verification on the local page passed on 2026-07-26 after
   the final 40 px/no-shadow Area context adjustment.
+
+## V4.03 Unified Pointer Foundation (Physical Refinements Pending User Verification)
+
+- The approved cross-device design and implementation plan are recorded in
+  `docs/superpowers/specs/2026-07-28-mindmap-unified-pointer-touch-design.md`
+  and
+  `docs/superpowers/plans/2026-07-28-mindmap-v4-03-v4-04-pointer-touch-implementation.md`.
+- Mouse, one-finger Touch, and Apple Pencil now enter the existing MindMap
+  interaction paths through Pointer Events. The transient Pointer Interaction
+  Controller tracks active pointer IDs, pointer types, movement state, the
+  10 CSS-pixel Touch threshold, and Touch double-tap suppression; none of this
+  state is serialized.
+- V4.03 covers one-finger tap/select, Object drag, blank-Board marquee,
+  Area-mode creation, existing Object controls, and Touch double-tap for blank
+  Board Node creation, image detail, Floating Text editing, and connector
+  route-label editing. Pencil follows the precise primary-pointer path.
+- The Board disables Safari callouts and native touch gestures outside editing
+  fields. The fixed toolbar remains horizontally scrollable with Touch.
+- Shader, palette mode, Grid, and image visibility now share an explicit blue
+  active state and synchronized `aria-pressed` value.
+- Apple Pencil now has a persistent browser-local two-mode control above the
+  Zoom indicator. `🧭` Control routes Pencil to selection, Object movement, and
+  structural creation without Scribble. `✏️` Writing permits Pencil only when
+  the gesture begins directly on an editable field and blocks Pencil Canvas
+  controls for that complete gesture; finger and mouse paths remain unchanged.
+- Control mode also closes an already-focused editor before a Pencil structure
+  gesture. Dragging any of the four Node `+` controls prevents the native
+  writing gesture before connector creation, so it creates exactly one Node
+  and connector without changing Node text. Writing mode leaves those Canvas
+  controls inert for Pencil.
+- All eight connector-navigation direction marks force text presentation with
+  U+FE0E so diagonal arrows remain plain arrows instead of iPad emoji icons.
+- Pointer cancellation commits the latest valid main Object drag and clears
+  transient controller state. Full two/three-finger navigation, one-pointer
+  rollback on a second Touch, and Goodnotes-style Undo/Redo remain V4.04 work
+  and must not be started until V4.03 interaction verification passes.
+- MindMap displays V4.03 and Project ZIP manifests report app version `4.03`;
+  project `formatVersion` remains 1.
+- Source/generated/harness inline JavaScript parsing, `node build-tools.js`,
+  and `git diff --check` pass. The complete localhost browser harness passed
+  every correctness check with exactly 1,000 regular Nodes and 975 connectors,
+  including Mouse/Touch/Pen Pointer paths, active-state controls, persistent
+  Pencil modes, all four guarded Node `+` directions, Writing-mode Canvas
+  blocking, and text-presentation arrows. The 2026-08-01 final automated run
+  reported `PASS` with zero paint fallbacks and zero throttled paints.
+- User verification passed for the initial PC interaction paths and the initial
+  iPad landscape build. Physical retesting of the new `🧭`/`✏️` Pencil modes
+  and guarded connector creation is still pending before the V4.03 code commit.

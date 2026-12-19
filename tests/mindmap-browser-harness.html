@@ -35,7 +35,7 @@
     </section>
     <pre id="report-output" data-testid="report">กำลังเตรียมหน้าทดสอบ…</pre>
   </header>
-  <iframe id="mindmap-frame" title="MindMap under test" src="/tools/mindmap.html"></iframe>
+  <iframe id="mindmap-frame" title="MindMap under test" src="/tools/mindmap.html?harness=pencil-mode-1"></iframe>
 
   <script>
     'use strict';
@@ -227,13 +227,25 @@
 
     async function reloadFrame() {
       fixtureReady = false;
-      const loaded = new Promise((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('MindMap iframe reload timed out')), 20000);
-        frame.addEventListener('load', () => { clearTimeout(timer); resolve(); }, { once: true });
-      });
-      frame.src = `/tools/mindmap.html?harness=${Date.now()}`;
-      await loaded;
-      return waitForMindMap();
+      const expectedPath = `/tools/mindmap.html?harness=${Date.now()}`;
+      frame.src = expectedPath;
+      const expectedUrl = new URL(expectedPath, location.href).href;
+      const started = performance.now();
+      let observed = {};
+      while (performance.now() - started < 20000) {
+        try {
+          const win = frame.contentWindow;
+          observed = { href:win && win.location.href, ready:win && win.document && win.document.readyState, hasImport:Boolean(win && win.importMindmapFile) };
+          if (win && win.location.href === expectedUrl && typeof win.importMindmapFile === 'function') return win;
+          // Some embedded browser backends keep the already-loaded same-origin
+          // iframe instead of applying a query-only navigation. Importing the
+          // fixture below replaces the complete graph/history, so that ready
+          // frame remains a valid isolated test surface.
+          if (performance.now() - started > 750 && observed.ready === 'complete' && observed.hasImport) return win;
+        } catch {}
+        await delay(25);
+      }
+      throw new Error(`MindMap iframe reload timed out: ${JSON.stringify({ expectedUrl, observed })}`);
     }
 
     async function loadFixture() {
@@ -264,16 +276,26 @@
       }
     }
 
-    function mouse(win, target, type, x, y, options = {}) {
-      target.dispatchEvent(new win.MouseEvent(type, {
+    function pointer(win, target, type, x, y, options = {}) {
+      const event = new win.PointerEvent(type, {
         bubbles: true,
         cancelable: true,
         button: 0,
-        buttons: type === 'mouseup' ? 0 : 1,
+        buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1,
         clientX: x,
         clientY: y,
+        pointerId: 1,
+        pointerType: 'mouse',
+        isPrimary: true,
         ...options,
-      }));
+      });
+      target.dispatchEvent(event);
+      return event;
+    }
+
+    function mouse(win, target, type, x, y, options = {}) {
+      const pointerType = ({ mousedown: 'pointerdown', mousemove: 'pointermove', mouseup: 'pointerup' })[type] || type;
+      pointer(win, target, pointerType, x, y, options);
     }
 
     function documentMouse(win, type, x, y, options = {}) {
@@ -973,7 +995,7 @@
       const arrowAfter = win.eval(`({step:curStep,arrow:document.getElementById(${JSON.stringify(connectorId)}).dataset.arrow})`);
       assertion(report, 'Alt+left-click connector still cycles only its arrow mode', arrowAfter.step === arrowBefore.step + 1 && arrowAfter.arrow !== arrowBefore.arrow && win.eval(`document.getElementById(${JSON.stringify(connectorId)}).dataset.style`) === 'dotted', JSON.stringify({arrowBefore,arrowAfter}));
 
-      const plainMiddle = win.eval(`(() => {const hit=document.getElementById('hit_'+${JSON.stringify(connectorId)}),event=new MouseEvent('mousedown',{bubbles:true,cancelable:true,button:1,buttons:4});hit.dispatchEvent(event);document.dispatchEvent(new MouseEvent('mouseup',{bubbles:true,button:1}));return{prevented:event.defaultPrevented,style:document.getElementById(${JSON.stringify(connectorId)}).dataset.style};})()`);
+      const plainMiddle = win.eval(`(() => {const hit=document.getElementById('hit_'+${JSON.stringify(connectorId)}),event=new PointerEvent('pointerdown',{bubbles:true,cancelable:true,button:1,buttons:4,pointerId:1,pointerType:'mouse',isPrimary:true});hit.dispatchEvent(event);document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,button:1,buttons:0,pointerId:1,pointerType:'mouse',isPrimary:true}));return{prevented:event.defaultPrevented,style:document.getElementById(${JSON.stringify(connectorId)}).dataset.style};})()`);
       assertion(report, 'plain middle-click remains available to Canvas pan and does not change connector style', !plainMiddle.prevented && plainMiddle.style === 'dotted', JSON.stringify(plainMiddle));
 
       const split = win.eval(`(() => {
@@ -1005,14 +1027,14 @@
         return {textId:text.id,areaId:area.id,lineId:line.id,nodeSize:parseInt(getComputedStyle(title).fontSize),textSize:text.fontSize,areaSize:area.fontSize,line:JSON.stringify(line),step:curStep};
       })()`);
       const plusButton = Array.from(win.document.querySelectorAll('#mm-ui .tool-btn')).find(button => button.textContent.trim() === 'A+');
-      mouse(win, plusButton, 'mousedown', 20, 48);
-      documentMouse(win, 'mouseup', 20, 48);
+      pointer(win, plusButton, 'pointerdown', 20, 48, { pointerId:21, pointerType:'mouse', isPrimary:true });
+      pointer(win, win.document, 'pointerup', 20, 48, { pointerId:21, pointerType:'mouse', isPrimary:true });
       const fontClick = win.eval(`(() => {const text=annotations.texts.find(item=>item.id===${JSON.stringify(fontSetup.textId)}),area=annotations.areas.find(item=>item.id===${JSON.stringify(fontSetup.areaId)}),line=annotations.lines.find(item=>item.id===${JSON.stringify(fontSetup.lineId)});return{nodeSize:parseInt(getComputedStyle(document.querySelector('#n41 .nt')).fontSize),textSize:text.fontSize,areaSize:area.fontSize,line:JSON.stringify(line),step:curStep};})()`);
       assertion(report, 'one A+ click changes selected Node/Text/Area once, ignores Line, and records one activity', fontClick.nodeSize === fontSetup.nodeSize + 2 && fontClick.textSize === fontSetup.textSize + 2 && fontClick.areaSize === fontSetup.areaSize + 2 && fontClick.line === fontSetup.line && fontClick.step === fontSetup.step + 1, JSON.stringify({fontSetup,fontClick}));
       const holdStep = fontClick.step;
-      mouse(win, plusButton, 'mousedown', 20, 48);
+      pointer(win, plusButton, 'pointerdown', 20, 48, { pointerId:22, pointerType:'mouse', isPrimary:true });
       await new Promise(resolve => setTimeout(resolve, 570));
-      documentMouse(win, 'mouseup', 20, 48);
+      pointer(win, win.document, 'pointerup', 20, 48, { pointerId:22, pointerType:'mouse', isPrimary:true });
       const fontHold = win.eval(`({size:parseInt(getComputedStyle(document.querySelector('#n41 .nt')).fontSize),step:curStep})`);
       assertion(report, 'holding A+ after 400 ms repeats while remaining one Undo activity', fontHold.size >= fontClick.nodeSize + 4 && fontHold.step === holdStep + 1, JSON.stringify({fontClick,fontHold}));
 
@@ -1196,6 +1218,186 @@
       assertion(report, 'V4.02 Help documents editable Node metadata and Area navigation context', helpText.includes('แก้หัวข้อและ Description')&&helpText.includes('ชื่อ Area ที่ครอบอยู่'));
     }
 
+    async function runV403PointerFoundationChecks(win, report) {
+      progress('14/14 ทดสอบ V4.03: Unified Pointer, Touch/Pen และ Toolbar');
+      const pencilModeStorageKey = 'mindmap_pencil_mode';
+      const previousPencilMode = win.localStorage.getItem(pencilModeStorageKey);
+      try {
+      const controller = win.__pointerInteraction;
+      assertion(report, 'V4.03 exposes one transient Pointer Interaction Controller', Boolean(controller && controller.active instanceof win.Map && controller.touchSlop === 10));
+      const css = win.eval(`({board:getComputedStyle(b).touchAction,toolbar:getComputedStyle(document.getElementById('mm-ui')).touchAction,overflow:getComputedStyle(document.getElementById('mm-ui')).overflowX})`);
+      assertion(report, 'Board owns touch gestures while the fixed toolbar remains horizontally scrollable', css.board === 'none' && css.toolbar === 'pan-x' && ['auto','scroll'].includes(css.overflow), JSON.stringify(css));
+
+      const toggleStates = win.eval(`(() => {
+        const read=id=>{const button=document.getElementById(id);return {pressed:button.getAttribute('aria-pressed'),active:button.classList.contains('mm-toggle-active')}};
+        const cases=[
+          ['shader-btn',()=>setTheme('shader')],
+          ['palette-mode-btn',()=>toggleHlMode()],
+          ['grid-btn',()=>toggleGrid()],
+          ['image-layer-btn',()=>toggleImageLayer()]
+        ];
+        return cases.map(([id,toggle])=>{const before=read(id);toggle();const changed=read(id);toggle();const restored=read(id);return {id,before,changed,restored};});
+      })()`);
+      assertion(report, 'Shader, palette, Grid, and image visibility buttons synchronize active appearance with aria-pressed', toggleStates.every(item => item.before.pressed !== item.changed.pressed && item.changed.active === (item.changed.pressed === 'true') && JSON.stringify(item.before) === JSON.stringify(item.restored)), JSON.stringify(toggleStates));
+      const routeArrowPresentation = win.eval(`(() => {const line=document.querySelector('#s line[data-n1][data-n2]');const icon=line&&connectorRouteDirectionIcon(line,line.dataset.n1?'n1':'n2');return {icon,variation:icon&&icon.codePointAt(icon.length-1)};})()`);
+      assertion(report, 'connector navigation arrows force Unicode text presentation instead of iPad Emoji presentation', routeArrowPresentation.variation === 0xFE0E, JSON.stringify(routeArrowPresentation));
+
+      const pencilModeStart = win.eval(`({
+        mode:window.__pencilModeController&&window.__pencilModeController.mode,
+        button:document.getElementById('pencil-mode-btn')?.textContent.trim(),
+        step:curStep,
+        state:JSON.stringify(currentMindmapState())
+      })`);
+      assertion(report, 'Pencil mode defaults to control with a 🧭 floating control', pencilModeStart.mode === 'control' && pencilModeStart.button === '🧭', JSON.stringify(pencilModeStart));
+      win.togglePencilMode();
+      const pencilWriting = win.eval(`({
+        mode:window.__pencilModeController.mode,
+        button:document.getElementById('pencil-mode-btn').textContent.trim(),
+        stored:localStorage.getItem('mindmap_pencil_mode'),
+        step:curStep,
+        state:JSON.stringify(currentMindmapState())
+      })`);
+      assertion(report, 'Pencil mode toggle stores write without changing graph or History', pencilWriting.mode === 'write' && pencilWriting.button === '✏️' && pencilWriting.stored === 'write' && pencilWriting.step === pencilModeStart.step && pencilWriting.state === pencilModeStart.state, JSON.stringify({pencilModeStart,pencilWriting}));
+      win.localStorage.setItem(pencilModeStorageKey, 'invalid');
+      win.__reloadPencilModePreferenceForTest();
+      assertion(report, 'invalid Pencil preference falls back to control', win.__pencilModeController.mode === 'control', JSON.stringify(win.__pencilModeController));
+      win.eval(`if(uiHidden) toggleUI(); toggleUI();`);
+      const hiddenPencilMode = win.eval(`(() => {const pen=document.getElementById('pencil-mode-btn'),zoom=document.getElementById('zoom-status'),pr=pen.getBoundingClientRect(),zr=zoom.getBoundingClientRect();return{display:getComputedStyle(pen).display,above:pr.bottom<=zr.top};})()`);
+      assertion(report, 'Pencil mode control remains visible above Zoom when toolbar is hidden', hiddenPencilMode.display !== 'none' && hiddenPencilMode.above, JSON.stringify(hiddenPencilMode));
+      win.toggleUI();
+
+      const node = win.document.getElementById('n12');
+      const rect = node.getBoundingClientRect();
+      const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+      const touchBefore = { position:exactPosition(node), step:win.eval('curStep') };
+      pointer(win, node, 'pointerdown', x, y, { pointerId:31, pointerType:'touch', isPrimary:true });
+      pointer(win, win, 'pointermove', x + 26, y + 18, { pointerId:31, pointerType:'touch', isPrimary:true });
+      pointer(win, win, 'pointerup', x + 26, y + 18, { pointerId:31, pointerType:'touch', isPrimary:true });
+      await nextPaint(win);
+      const touchAfter = { position:exactPosition(node), step:win.eval('curStep') };
+      assertion(report, 'one-finger Pointer drag moves a Node and records one activity', !samePosition(touchBefore.position,touchAfter.position) && touchAfter.step === touchBefore.step + 1, JSON.stringify({touchBefore,touchAfter}));
+      win.doUndo();
+
+      const penRect = node.getBoundingClientRect(), penX = penRect.left + penRect.width / 2, penY = penRect.top + penRect.height / 2, penBefore = { position:exactPosition(node), step:win.eval('curStep') };
+      pointer(win, node, 'pointerdown', penX, penY, { pointerId:41, pointerType:'pen', isPrimary:true });
+      pointer(win, win, 'pointermove', penX + 20, penY + 12, { pointerId:41, pointerType:'pen', isPrimary:true });
+      pointer(win, win, 'pointerup', penX + 20, penY + 12, { pointerId:41, pointerType:'pen', isPrimary:true });
+      await nextPaint(win);
+      const penAfter = { position:exactPosition(node), step:win.eval('curStep') };
+      assertion(report, 'synthetic Apple Pencil follows the primary Pointer path', !samePosition(penBefore.position,penAfter.position) && penAfter.step === penBefore.step + 1, JSON.stringify({penBefore,penAfter}));
+      win.doUndo();
+
+      const penField = node.querySelector('.nt');
+      win.setPencilMode('control', { persist:false, toast:false });
+      penField.blur();
+      const fieldRect = penField.getBoundingClientRect(), fieldX = fieldRect.left + fieldRect.width / 2, fieldY = fieldRect.top + fieldRect.height / 2, fieldStep = win.eval('curStep');
+      pointer(win, penField, 'pointerdown', fieldX, fieldY, { pointerId:42, pointerType:'pen', isPrimary:true });
+      const penFieldDown = { editable:penField.contentEditable, selected:node.classList.contains('sel') };
+      pointer(win, win, 'pointerup', fieldX, fieldY, { pointerId:42, pointerType:'pen', isPrimary:true });
+      await nextPaint(win);
+      const penFieldTap = { editable:penField.contentEditable, focused:win.document.activeElement===penField, step:win.eval('curStep') };
+      assertion(report, 'Control mode selects Node text without focusing it or entering Scribble', penFieldDown.editable === 'false' && penFieldDown.selected && penFieldTap.editable === 'true' && !penFieldTap.focused && penFieldTap.step === fieldStep, JSON.stringify({penFieldDown,penFieldTap}));
+      penField.focus();
+      pointer(win, penField, 'pointerdown', fieldX, fieldY, { pointerId:43, pointerType:'pen', isPrimary:true });
+      const focusedPenRecord = controller.active.get(43);
+      const focusedPenControl = { editable:penField.contentEditable, focused:win.document.activeElement===penField, intercepted:Boolean(focusedPenRecord&&focusedPenRecord.penEditable) };
+      pointer(win, win, 'pointerup', fieldX, fieldY, { pointerId:43, pointerType:'pen', isPrimary:true });
+      await nextPaint(win);
+      assertion(report, 'Control mode closes an already-focused Node field and still routes Pencil to structural control', focusedPenControl.editable === 'false' && !focusedPenControl.focused && focusedPenControl.intercepted && win.document.activeElement!==penField, JSON.stringify(focusedPenControl));
+      penField.blur();
+      const penFieldDragBefore = { position:exactPosition(node), step:win.eval('curStep') };
+      pointer(win, penField, 'pointerdown', fieldX, fieldY, { pointerId:44, pointerType:'pen', isPrimary:true });
+      pointer(win, win, 'pointermove', fieldX + 28, fieldY + 17, { pointerId:44, pointerType:'pen', isPrimary:true });
+      pointer(win, win, 'pointerup', fieldX + 28, fieldY + 17, { pointerId:44, pointerType:'pen', isPrimary:true });
+      await nextPaint(win);
+      const penFieldDragAfter = { position:exactPosition(node), step:win.eval('curStep'), focused:win.document.activeElement===penField };
+      assertion(report, 'pen drag beginning on unfocused Node text moves the Node without entering Scribble', !samePosition(penFieldDragBefore.position,penFieldDragAfter.position) && penFieldDragAfter.step === penFieldDragBefore.step + 1 && !penFieldDragAfter.focused, JSON.stringify({penFieldDragBefore,penFieldDragAfter}));
+      win.doUndo();
+
+      const writingProbe = win.document.createElement('textarea');
+      writingProbe.id = 'pencil-writing-probe'; writingProbe.value = 'probe'; writingProbe.style.position = 'fixed'; writingProbe.style.left = '600px'; writingProbe.style.top = '180px';
+      win.document.body.appendChild(writingProbe);
+      win.setPencilMode('write', { persist:false, toast:false });
+      const probeRect = writingProbe.getBoundingClientRect(), probeX = probeRect.left + 4, probeY = probeRect.top + 4;
+      pointer(win, writingProbe, 'pointerdown', probeX, probeY, { pointerId:45, pointerType:'pen', isPrimary:true });
+      const writingDecisionStart = win.__pencilModeController.gestures.get(45);
+      pointer(win, win, 'pointermove', probeX + 120, probeY + 80, { pointerId:45, pointerType:'pen', isPrimary:true });
+      const writingDecisionMoved = win.__pencilModeController.gestures.get(45);
+      pointer(win, win, 'pointerup', probeX + 120, probeY + 80, { pointerId:45, pointerType:'pen', isPrimary:true });
+      assertion(report, 'Writing mode permits Pencil only from an editable field and keeps that decision for the complete gesture', writingDecisionStart && writingDecisionStart.decision === 'write' && writingDecisionMoved && writingDecisionMoved.decision === 'write' && win.__pencilModeController.gestures.size === 0, JSON.stringify({writingDecisionStart,writingDecisionMoved,size:win.__pencilModeController.gestures.size}));
+      writingProbe.remove();
+
+      const writingBlockedBefore = { position:exactPosition(node), step:win.eval('curStep') };
+      const blockedRect = node.getBoundingClientRect(), blockedX = blockedRect.left + 8, blockedY = blockedRect.top + 8;
+      pointer(win, node, 'pointerdown', blockedX, blockedY, { pointerId:46, pointerType:'pen', isPrimary:true });
+      pointer(win, win, 'pointermove', blockedX + 42, blockedY + 28, { pointerId:46, pointerType:'pen', isPrimary:true });
+      pointer(win, win, 'pointerup', blockedX + 42, blockedY + 28, { pointerId:46, pointerType:'pen', isPrimary:true });
+      await nextPaint(win);
+      const writingBlockedAfter = { position:exactPosition(node), step:win.eval('curStep') };
+      assertion(report, 'Writing mode blocks Pencil Canvas manipulation for the complete gesture', samePosition(writingBlockedBefore.position,writingBlockedAfter.position) && writingBlockedAfter.step === writingBlockedBefore.step && win.__pencilModeController.gestures.size === 0, JSON.stringify({writingBlockedBefore,writingBlockedAfter}));
+
+      const touchInWritingBefore = { position:exactPosition(node), step:win.eval('curStep') };
+      pointer(win, node, 'pointerdown', blockedX, blockedY, { pointerId:47, pointerType:'touch', isPrimary:true });
+      pointer(win, win, 'pointermove', blockedX + 24, blockedY + 16, { pointerId:47, pointerType:'touch', isPrimary:true });
+      pointer(win, win, 'pointerup', blockedX + 24, blockedY + 16, { pointerId:47, pointerType:'touch', isPrimary:true });
+      await nextPaint(win);
+      const touchInWritingAfter = { position:exactPosition(node), step:win.eval('curStep') };
+      assertion(report, 'Writing mode leaves finger Node control unchanged', !samePosition(touchInWritingBefore.position,touchInWritingAfter.position) && touchInWritingAfter.step === touchInWritingBefore.step + 1, JSON.stringify({touchInWritingBefore,touchInWritingAfter}));
+      win.doUndo();
+
+      win.setPencilMode('control', { persist:false, toast:false });
+      const connectorSource = win.document.getElementById('n13'), connectorTitle = connectorSource.querySelector('.nt'), connectorText = connectorTitle.innerHTML;
+      for(const [index, direction] of ['t','b','l','r'].entries()) {
+        connectorTitle.focus();
+        const control = connectorSource.querySelector('.p-' + direction), controlRect = control.getBoundingClientRect(), controlX = controlRect.left + controlRect.width / 2, controlY = controlRect.top + controlRect.height / 2;
+        const connectorBefore = { counts:counts(win), step:win.eval('curStep') };
+        const connectorDown = pointer(win, control, 'pointerdown', controlX, controlY, { pointerId:80 + index, pointerType:'pen', isPrimary:true });
+        const dropX = controlX + (direction === 'l' ? -120 : direction === 'r' ? 120 : 0), dropY = controlY + (direction === 't' ? -100 : direction === 'b' ? 100 : 0);
+        pointer(win, win.document.getElementById('b'), 'pointermove', dropX, dropY, { pointerId:80 + index, pointerType:'pen', isPrimary:true });
+        pointer(win, win.document.getElementById('b'), 'pointerup', dropX, dropY, { pointerId:80 + index, pointerType:'pen', isPrimary:true });
+        await nextPaint(win);
+        const connectorAfter = { counts:counts(win), step:win.eval('curStep'), text:connectorTitle.innerHTML, focused:win.document.activeElement===connectorTitle };
+        assertion(report, 'Control mode Pencil drag from Node +' + direction + ' creates only one connected Node without Scribble', connectorDown.defaultPrevented && connectorAfter.counts.regularNodes === connectorBefore.counts.regularNodes + 1 && connectorAfter.counts.connectors === connectorBefore.counts.connectors + 1 && connectorAfter.step === connectorBefore.step + 1 && connectorAfter.text === connectorText && !connectorAfter.focused, JSON.stringify({direction,defaultPrevented:connectorDown.defaultPrevented,connectorBefore,connectorAfter}));
+        win.doUndo();
+      }
+      win.setPencilMode('write', { persist:false, toast:false });
+      const blockedControl = connectorSource.querySelector('.p-r'), blockedControlRect = blockedControl.getBoundingClientRect(), blockedControlX = blockedControlRect.left + blockedControlRect.width / 2, blockedControlY = blockedControlRect.top + blockedControlRect.height / 2, blockedConnectorBefore = { counts:counts(win), step:win.eval('curStep') };
+      pointer(win, blockedControl, 'pointerdown', blockedControlX, blockedControlY, { pointerId:89, pointerType:'pen', isPrimary:true });
+      pointer(win, win.document.getElementById('b'), 'pointermove', blockedControlX + 120, blockedControlY, { pointerId:89, pointerType:'pen', isPrimary:true });
+      pointer(win, win.document.getElementById('b'), 'pointerup', blockedControlX + 120, blockedControlY, { pointerId:89, pointerType:'pen', isPrimary:true });
+      await nextPaint(win);
+      const blockedConnectorAfter = { counts:counts(win), step:win.eval('curStep') };
+      assertion(report, 'Writing mode makes Canvas + controls inert for Pencil', JSON.stringify(blockedConnectorAfter) === JSON.stringify(blockedConnectorBefore), JSON.stringify({blockedConnectorBefore,blockedConnectorAfter}));
+      win.setPencilMode('control', { persist:false, toast:false });
+
+      const nodeCountBeforeDoubleTap = counts(win).regularNodes, doubleStep = win.eval('curStep'), canvas = win.document.getElementById('b');
+      for (const pointerId of [51,52]) {
+        pointer(win, canvas, 'pointerdown', 720, 520, { pointerId, pointerType:'touch', isPrimary:true });
+        pointer(win, win, 'pointerup', 720, 520, { pointerId, pointerType:'touch', isPrimary:true });
+        await delay(35);
+      }
+      await delay(40);
+      const doubleTapResult = { count:counts(win).regularNodes, step:win.eval('curStep') };
+      assertion(report, 'one-finger double-tap on blank Board creates exactly one Node', doubleTapResult.count === nodeCountBeforeDoubleTap + 1 && doubleTapResult.step === doubleStep + 1, JSON.stringify(doubleTapResult));
+      win.doUndo();
+
+      const cancelRect = node.getBoundingClientRect(), cancelX = cancelRect.left + cancelRect.width / 2, cancelY = cancelRect.top + cancelRect.height / 2, cancelBefore = win.eval('curStep');
+      pointer(win, node, 'pointerdown', cancelX, cancelY, { pointerId:61, pointerType:'touch', isPrimary:true });
+      pointer(win, win, 'pointermove', cancelX + 24, cancelY + 14, { pointerId:61, pointerType:'touch', isPrimary:true });
+      pointer(win, win, 'pointercancel', cancelX + 24, cancelY + 14, { pointerId:61, pointerType:'touch', isPrimary:true });
+      await nextPaint(win);
+      assertion(report, 'pointercancel commits the latest valid one-pointer drag and clears transient state', win.eval('curStep') === cancelBefore + 1 && win.eval('drag') === null && controller.active.size === 0);
+      win.doUndo();
+
+      const helpText = win.document.querySelector('#about-ui .about-card').textContent;
+      assertion(report, 'V4.03 Help documents iPad one-finger and Apple Pencil behavior', helpText.includes('iPad แนวนอน') && helpText.includes('Apple Pencil'));
+      } finally {
+        if(previousPencilMode === null) win.localStorage.removeItem(pencilModeStorageKey);
+        else win.localStorage.setItem(pencilModeStorageKey, previousPencilMode);
+        if(win.setPencilMode) win.setPencilMode('control', { persist:false, toast:false });
+      }
+    }
+
     async function runBenchmark() {
       let report;
       try {
@@ -1233,6 +1435,7 @@
         await runV400SelectionChecks(win, report);
         await runV401GroupGeometryChecks(win, report);
         await runV402MetadataAndContextChecks(win, report);
+        await runV403PointerFoundationChecks(win, report);
         report.paintFallbacks = paintFallbackCount;
         report.throttledPaints = throttledPaintCount;
         report.overall = paintFallbackCount > 0 || throttledPaintCount > 0 ? 'PARTIAL' : 'PASS';
