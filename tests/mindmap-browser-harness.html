@@ -1766,6 +1766,156 @@
       assertion(report, 'V4.07 Help documents Focus Mode and Alt+Q', helpText.includes('โหมดโฟกัส') && helpText.includes('Alt + Q'));
     }
 
+    async function runV408MinimapChecks(win, report) {
+      progress('19/22 ทดสอบ V4.08: Minimap มุมจอ (Alt+N, คลิกเลื่อนกล้อง, ซ่อนเริ่มต้น)');
+      const initHidden = win.eval(`(!minimapVisible && getComputedStyle(document.getElementById('minimap-panel')).display === 'none')`);
+      assertion(report, 'Minimap starts hidden by default to preserve clean canvas', initHidden);
+
+      const opened = win.eval(`(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN', altKey: true, bubbles: true, cancelable: true }));
+        const panel = document.getElementById('minimap-panel'), btn = document.getElementById('minimap-toggle-btn');
+        return { visible: minimapVisible, shown: getComputedStyle(panel).display !== 'none', active: btn.classList.contains('active'), hasBounds: Boolean(minimapBounds && minimapBounds.scale > 0) };
+      })()`);
+      assertion(report, 'Alt+N opens Minimap and computes graph bounds cleanly',
+        opened.visible && opened.shown && opened.active && opened.hasBounds,
+        JSON.stringify(opened));
+
+      const panned = win.eval(`(() => {
+        const before = { cx, cy };
+        const canvas = document.getElementById('minimap-canvas'), rect = canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: rect.left + rect.width * 0.85, clientY: rect.top + rect.height * 0.85 }));
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }));
+        const moved = Math.hypot(cx - before.cx, cy - before.cy) > 50;
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', code: 'KeyN', altKey: true, bubbles: true, cancelable: true }));
+        return { moved, closed: !minimapVisible && getComputedStyle(document.getElementById('minimap-panel')).display === 'none' };
+      })()`);
+      assertion(report, 'clicking Minimap pans Canvas viewport and Alt+N closes Minimap cleanly',
+        panned.moved && panned.closed,
+        JSON.stringify(panned));
+    }
+
+    async function runV409NoteLinksChecks(win, report) {
+      progress('20/22 ทดสอบ V4.09: Internal Links & Backlinks ใน Note ([[id|title]], วาร์ป, ย้อนกลับ)');
+      const linked = win.eval(`(() => {
+        window.openNodeNote('n0');
+        window.openNoteLinkPicker();
+        const pickerOpen = getComputedStyle(document.getElementById('note-link-picker')).display !== 'none';
+        const ok = window.insertNoteInternalLink('n900');
+        const noteVal = document.getElementById('n0').dataset.note || '';
+        const panel = document.getElementById('node-note-links-panel');
+        const chips = Array.from(panel.querySelectorAll('.note-link-chip')).map(c => c.textContent);
+        return { pickerOpen, ok, hasToken: noteVal.includes('[[n900|'), panelVisible: getComputedStyle(panel).display !== 'none', chips };
+      })()`);
+      assertion(report, 'Note link picker inserts [[n900|...]] token and renders outgoing link chip',
+        linked.pickerOpen && linked.ok && linked.hasToken && linked.panelVisible && linked.chips.length >= 1,
+        JSON.stringify(linked));
+
+      const jumped = win.eval(`(() => {
+        const before = { cx, cy };
+        const ok = window.jumpToLinkedNode('n900');
+        const moved = Math.hypot(cx - before.cx, cy - before.cy) > 100;
+        const noteClosed = getComputedStyle(document.getElementById('node-note-ui')).display === 'none';
+        window.openNodeNote('n900');
+        const backlinkPanelText = document.getElementById('node-note-links-panel').textContent;
+        window.closeNodeNote();
+        return { ok, moved, noteClosed, hasBacklink: backlinkPanelText.includes('ถูกอ้างถึงโดย (1)'), canJumpBack: navJumpHistory.length >= 1 };
+      })()`);
+      assertion(report, 'clicking Note link jumps to target Node and target Note displays live Backlink',
+        jumped.ok && jumped.moved && jumped.noteClosed && jumped.hasBacklink && jumped.canJumpBack,
+        JSON.stringify(jumped));
+
+      await measured(win, () => win.doUndo()); // clean up n0 note link
+    }
+
+    async function runV410GraphViewChecks(win, report) {
+      progress('21/22 ทดสอบ V4.10: Force-Directed Graph View Overlay (Alt+G, 1,000+ Node, วาร์ป)');
+      const opened = win.eval(`(() => {
+        const expectedRegular = nodes.filter(n => n && n.isConnected && !n.classList.contains('j')).length;
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'g', code: 'KeyG', altKey: true, bubbles: true, cancelable: true }));
+        const ui = document.getElementById('graph-view-ui');
+        const stats = document.getElementById('graph-view-stats').textContent;
+        const search = document.getElementById('graph-view-search');
+        search.value = 'ข้อมูล';
+        search.dispatchEvent(new Event('input', { bubbles: true }));
+        return {
+          open: graphViewOpen && getComputedStyle(ui).display !== 'none',
+          expectedRegular,
+          vertCount: graphViewState ? graphViewState.verts.length : 0,
+          edgeCount: graphViewState ? graphViewState.edges.length : 0,
+          stats
+        };
+      })()`);
+      assertion(report, 'Alt+G opens Force-Directed Graph View over all regular Nodes cleanly',
+        opened.open && opened.vertCount === opened.expectedRegular && opened.vertCount >= 1000 && opened.edgeCount >= 900 && opened.stats.includes(opened.expectedRegular + ' Node'),
+        JSON.stringify(opened));
+
+      const jumped = win.eval(`(() => {
+        const n900 = document.getElementById('n900');
+        const origLeft = n900.style.left, origTop = n900.style.top;
+        const ok = window.jumpToGraphNode('n900');
+        return {
+          ok,
+          closed: !graphViewOpen && getComputedStyle(document.getElementById('graph-view-ui')).display === 'none' && graphViewFrame === null,
+          coordsUnchanged: n900.style.left === origLeft && n900.style.top === origTop,
+          selected: isSelected('node', 'n900')
+        };
+      })()`);
+      assertion(report, 'jumping from Graph View centers and selects Node while keeping Canvas coordinates untouched',
+        jumped.ok && jumped.closed && jumped.coordsUnchanged && jumped.selected,
+        JSON.stringify(jumped));
+    }
+
+    async function runV411MultiTabChecks(win, report) {
+      progress('22/22 ทดสอบ V4.11: Multi-Tab Workspace สไตล์ Google Sheets (ซ่อนอัตโนมัติเมื่อมี 1 แท็บ)');
+      const initialHidden = win.eval(`(() => {
+        const bar = document.getElementById('tab-bar');
+        const expectedTab1 = nodes.filter(n => !n.classList.contains('j')).length;
+        return { expectedTab1, tabCount: workspaceTabs.length, hasClass: document.body.classList.contains('has-tab-bar'), display: getComputedStyle(bar).display };
+      })()`);
+      assertion(report, 'tab bar stays completely hidden when only 1 tab exists',
+        initialHidden.tabCount <= 1 && !initialHidden.hasClass && initialHidden.display === 'none',
+        JSON.stringify(initialHidden));
+
+      const added = win.eval(`(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 't', code: 'KeyT', altKey: true, bubbles: true, cancelable: true }));
+        addNode(10240, 10000, 'n0'); window.doSaveState();
+        const tab2Id = activeTabId;
+        window.renameWorkspaceTab(tab2Id, 'ผังทดสอบ');
+        const bar = document.getElementById('tab-bar');
+        return {
+          tab2Id,
+          tabCount: workspaceTabs.length,
+          barVisible: document.body.classList.contains('has-tab-bar') && getComputedStyle(bar).display === 'flex',
+          tab2Nodes: nodes.length,
+          tabNames: Array.from(bar.querySelectorAll('.mm-tab-name')).map(el => el.textContent)
+        };
+      })()`);
+      assertion(report, 'Alt+T adds 2nd tab, reveals Google Sheets-style tab bar, and isolates new sheet',
+        added.tabCount === 2 && added.barVisible && added.tab2Nodes === 2 && added.tabNames.includes('ผังทดสอบ'),
+        JSON.stringify(added));
+
+      const switched = win.eval(`(() => {
+        const tab1Id = workspaceTabs[0].id, tab2Id = ${JSON.stringify(added.tab2Id)};
+        window.switchWorkspaceTab(tab1Id);
+        const tab1Nodes = nodes.filter(n => !n.classList.contains('j')).length;
+        window.switchWorkspaceTab(tab2Id);
+        const tab2NodesAgain = nodes.length;
+        window.closeWorkspaceTab(tab2Id, true);
+        const afterCloseTab1Nodes = nodes.filter(n => !n.classList.contains('j')).length;
+        const barHiddenAgain = !document.body.classList.contains('has-tab-bar') && getComputedStyle(document.getElementById('tab-bar')).display === 'none';
+        return { tab1Nodes, tab2NodesAgain, afterCloseTab1Nodes, tabCount: workspaceTabs.length, barHiddenAgain };
+      })()`);
+      assertion(report, 'switching tabs preserves both maps and closing back to 1 tab auto-hides tab bar',
+        switched.tab1Nodes === initialHidden.expectedTab1 && switched.tab2NodesAgain === 2 && switched.afterCloseTab1Nodes === initialHidden.expectedTab1 &&
+        switched.tabCount === 1 && switched.barHiddenAgain,
+        JSON.stringify(switched));
+
+      const helpText = win.document.querySelector('#about-ui .about-card').textContent;
+      assertion(report, 'V4.11 Help documents Minimap, Backlinks, Graph View, and Multi-Tab shortcuts',
+        helpText.includes('Minimap') && helpText.includes('Backlinks') && helpText.includes('Graph View') &&
+        helpText.includes('Alt + N') && helpText.includes('Alt + G') && helpText.includes('Alt + T'));
+    }
+
     async function runBenchmark() {
       let report;
       try {
@@ -1808,6 +1958,10 @@
         await runV405InsertSpaceChecks(win, report);
         await runV406BoundaryInsertAreaChecks(win, report);
         await runV407FocusModeChecks(win, report);
+        await runV408MinimapChecks(win, report);
+        await runV409NoteLinksChecks(win, report);
+        await runV410GraphViewChecks(win, report);
+        await runV411MultiTabChecks(win, report);
         report.paintFallbacks = paintFallbackCount;
         report.throttledPaints = throttledPaintCount;
         report.overall = paintFallbackCount > 0 || throttledPaintCount > 0 ? 'PARTIAL' : 'PASS';

@@ -5,18 +5,21 @@ Updated: 2026-12-20 (Asia/Bangkok)
 ## Current Baseline
 
 - Repository: `Startrospherez/qoltools`
-- Current MindMap build: **V4.07** (Spotlight / Focus Mode via `🔦 Focus` /
-  `Alt+Q`, 1-hop / 2-hop / whole-chain 0-1 BFS through junctions + Portal
-  Links, dynamic follow-selection, floating depth bar, and `Esc` exit), built
-  from `decoded/mindmap.html` and automated-verified on 2026-12-20
-  (**201/201** checks passed on the 1,000-Node fixture) and user-verified.
-  Preceded by user-verified **V4.06** (Boundary Snap + `Shift`
-  new-Area insertion, commit `f47b357`), user-verified **V4.05** (True Insert
-  Space, commit `7065286`), user-verified **V4.04** (Portal Link, `Alt+C`,
-  `Alt+Backspace`), user-verified **V4.03** (batch connector redraw + Node Note
-  connection count), and tagged savepoint **`mindmap-v4.02`**.
-- See the bottom of this file (`## V4.03`–`## V4.07`, and `## Later Roadmap`)
-  for exact details and remaining queued micro-releases (V4.08–V4.11).
+- Current MindMap build: **V4.11** (V4.08 Minimap `Alt+N`, V4.09 Note
+  Internal Links `[[id|title]]` & live Backlinks, V4.10 Force-Directed Graph
+  View `Alt+G`, and V4.11 Auto-Hide Google Sheets-style Multi-Tab Workspace
+  `Alt+T`, with bottom-left corner tools beside zoom %), built from
+  `decoded/mindmap.html` and automated-verified on 2026-12-20 (**212/212**
+  checks passed across 22 suites on the 1,000-Node fixture) and user-verified
+  on 2026-12-21. Preceded by user-verified **V4.07**
+  (Spotlight / Focus Mode `Alt+Q`, commit `72b5bc7`), user-verified **V4.06**
+  (Boundary Snap + `Shift` new-Area insertion, commit `f47b357`), user-verified
+  **V4.05** (True Insert Space, commit `7065286`), user-verified **V4.04**
+  (Portal Link, `Alt+C`, `Alt+Backspace`), user-verified **V4.03** (batch
+  connector redraw + Node Note connection count), and tagged savepoint
+  **`mindmap-v4.02`**.
+- See the bottom of this file (`## V4.03`–`## V4.11`, and `## Later Roadmap`)
+  for exact details.
 - MindMap source of truth: `decoded/mindmap.html`; run `node build-tools.js` to
   regenerate `tools/mindmap.html` after source edits.
 - `D:\202607162107.zip` is the user's current largest regular test map. It
@@ -788,10 +791,58 @@ generated page and saved standalone HTML therefore stay self-contained.
   correctness checks (`0 FAIL`, `0 paintFallbacks`, 0 console errors; headless
   background tab throttling only affected rendered timing status `PARTIAL`).
 
-## Later Roadmap (Ordered Micro-Releases: Easiest to Hardest)
+## V4.08–V4.11 Minimap, Note Links/Backlinks, Graph View, and Auto-Hide Multi-Tab (Automated and User Verified)
 
-1. **V4.08 — Minimap มุมจอ** (toggleable overview canvas showing colored Area zones, Node dots, and draggable viewport box; `Alt+N`).
-2. **V4.09 — Internal Links / Backlinks** inside `📝 Note` (cross-reference Nodes via `[[...]]` without cluttering Canvas wires + live Backlinks list).
-3. **V4.10 — Force-Directed Graph View overlay** (read-only Obsidian-style overview via `Alt+G` for spotting God Nodes and jumping directly to Canvas coordinates).
-4. **V4.11 — Multi-Tab Workspace (Google Sheets style)** in IndexedDB — tab bar stays completely hidden until the user creates a 2nd tab, preserving the clean single-map interface by default.
-5. Optional semantic/group counting refinements for the `📝` Note connection count if needed later.
+- **V4.08 — Minimap (`Alt+N` / bottom-left `🗺️` beside zoom %):**
+  - Starts hidden by default to keep the Canvas completely uncluttered.
+  - Renders a rAF-coalesced overview canvas showing colored Area blocks,
+    Timeline Lines, non-portal connectors, Nodes, and the live blue Viewport
+    frame; adapts live to Sepia, Dark, and Sepia-with-Dark-Canvas themes.
+  - Clicking or dragging anywhere on the Minimap pans the Canvas smoothly.
+- **V4.09 — Internal Links & Backlinks in Node Note (`📝`):**
+  - Added `🔗 ลิงก์ไป Node` button inside the Node Note header (keeping
+    `#node-note-meta` exact connection count text untouched) and `[[` typing
+    trigger to open an inline searchable Node picker.
+  - Inserts human-readable plain-text tokens `[[nodeId|title]]` inside the
+    existing `node.dataset.note` field (`formatVersion` stays `1`).
+  - Displays an auto-hiding footer panel (`#node-note-links-panel`) with
+    clickable **Outgoing Links** and live **Backlinks** (`↩️ ถูกอ้างถึงโดย (N)`).
+    Clicking any chip saves/closes the Note, pushes `navJumpHistory` (so
+    `Alt+Backspace` jumps back), centers the target Node, and shows its Area
+    context.
+- **V4.10 — Force-Directed Graph View Overlay (`Alt+G` / bottom-left `🕸️`):**
+  - Fullscreen read-only overlay rendering every regular Node (sized by true
+    junction-collapsed connection degree to spotlight God Nodes) and edges
+    (with toggleable Portal Link inclusion, dashed styling).
+  - Uses sampled Coulomb repulsion when `N > 320` so 1,000+ Node maps remain
+    responsive, with pan/zoom, individual node drag (read-only), search filter,
+    hover neighbor highlight + tooltip, and click-to-jump directly to the
+    Node's exact pinned Canvas coordinates without moving anything on the real
+    map.
+- **V4.11 — Auto-Hide Multi-Tab Workspace (`Alt+T` / bottom-left `📑`):**
+  - Upgraded IndexedDB `projectStore` from v1 to v2 adding a `'sheets'` store
+    (preserving `'projects'`, `'graphs'`, `'assets'`, `'thumbnails'`, and
+    `mm_workspace_backup` compatibility).
+  - **Auto-hide design:** `#tab-bar` stays completely hidden (`display: none`)
+    when only 1 tab exists; adding a 2nd tab reveals a Google Sheets-style
+    bottom tab bar (shifting bottom-left/right floating controls up cleanly),
+    supporting tab switching (preserving per-tab camera & Undo history),
+    double-click rename, and close — and **auto-hides `#tab-bar` again** as
+    soon as tabs return to 1.
+  - Restores multi-tab workspaces automatically on pristine app startup while
+    leaving exported standalone `.html` files untouched.
+- Displayed app version and Project ZIP manifest app version are `4.11`;
+  `formatVersion` remains `1`.
+- Verification on 2026-12-20: inline JavaScript parsing and `git diff --check`
+  pass; full 22-suite localhost browser harness passed **212 / 212**
+  correctness checks (`0 FAIL`, `0 paintFallbacks`, 0 console errors; headless
+  background tab throttling only affected rendered timing status `PARTIAL`).
+
+## Later Roadmap
+
+1. Optional **Offline `html2canvas`** vendor bundle (`assets/vendor/`) so PNG
+   capture works 100% offline without CDN.
+2. Optional **Markdown / Outline Import & Export** and **Presentation / Tour
+   Mode** (`← / →` frame walkthrough).
+3. Optional semantic/group counting refinements for the `📝` Note connection
+   count if needed later.
