@@ -2,7 +2,7 @@
 <html lang="th"><head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MindMap V4.03</title>
+<title>MindMap V4.04</title>
     <style>
         :root {
             /* สีที่ลงบน Board ต้องคงตระกูลเดิม แม้สลับปุ่ม 🎨 ภายหลัง */
@@ -189,6 +189,24 @@
         .connector-route-label.empty { opacity:.72; font-style:italic; }
         .connector-route-arrow { color:var(--c9); font-weight:700; flex:0 0 auto; }
         .connector-route-content { outline:none; min-width:10px; }
+        .portal-stub-hit { cursor:pointer; }
+        .portal-endpoint { position:absolute; z-index:4; width:20px; height:20px; transform:translate(-50%,-50%); user-select:none; pointer-events:auto; }
+        .portal-circle { width:20px; height:20px; box-sizing:border-box; border:2.5px solid var(--bc); border-radius:50%; background:var(--bg); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:border-color .15s, background .15s; }
+        .portal-circle::after { content:""; width:6px; height:6px; border-radius:50%; background:var(--bc); transition:background .15s; }
+        .portal-endpoint:hover .portal-circle, .portal-endpoint.dragging .portal-circle { border-color:var(--c9); }
+        .portal-endpoint:hover .portal-circle::after, .portal-endpoint.dragging .portal-circle::after { background:var(--c9); }
+        #portal-context-menu { position:fixed; z-index:10000001; display:none; flex-direction:column; gap:2px; min-width:168px; padding:4px; border:1px solid var(--bc); border-radius:7px; background:var(--tb); box-shadow:0 6px 20px rgba(0,0,0,.28); }
+        #portal-context-menu button { width:100%; text-align:left; border:0; border-radius:5px; padding:6px 10px; background:transparent; color:var(--fg); font-size:13px; }
+        #portal-context-menu button:hover { background:color-mix(in srgb, var(--c9) 18%, transparent); }
+        #portal-context-menu button.danger:hover { background:rgba(244,67,54,.16); color:rgb(220,50,50); }
+        #portal-connect-ui { position:fixed; inset:0; z-index:10000000; display:none; align-items:flex-start; justify-content:center; padding:84px 16px 24px; box-sizing:border-box; background:rgba(0,0,0,.45); }
+        .portal-connect-card { width:min(480px, 94vw); max-height:min(70vh, 520px); display:flex; flex-direction:column; gap:8px; padding:14px; box-sizing:border-box; border:1px solid var(--bc); border-radius:10px; background:var(--tb); color:var(--fg); box-shadow:0 12px 36px rgba(0,0,0,.35); }
+        #portal-connect-input { width:100%; height:34px; padding:6px 10px; box-sizing:border-box; border:1px solid var(--bc); border-radius:6px; background:var(--bg); color:var(--fg); font-size:14px; outline:none; }
+        #portal-connect-input:focus { border-color:var(--c9); box-shadow:0 0 0 2px color-mix(in srgb, var(--c9) 25%, transparent); }
+        #portal-connect-list { overflow:auto; display:flex; flex-direction:column; gap:3px; max-height:340px; }
+        .portal-connect-item { display:flex; justify-content:space-between; align-items:baseline; gap:10px; width:100%; text-align:left; border:1px solid transparent; border-radius:6px; padding:7px 10px; background:var(--bg); color:var(--fg); font-size:14px; }
+        .portal-connect-item:hover, .portal-connect-item.active { border-color:var(--c9); background:color-mix(in srgb, var(--c9) 14%, var(--bg)); }
+        .portal-connect-area { font-size:12px; opacity:.72; flex:0 1 auto; text-align:right; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:45%; }
         .junction-mini-tools { position:absolute; z-index:6; display:flex; gap:4px; padding:3px; border:1px solid var(--bc); border-radius:8px; background:var(--tb); box-shadow:0 2px 7px rgba(0,0,0,.2); }
         .junction-mini-tools.dir-top { transform:translate(-50%,-100%); }
         .junction-mini-tools.dir-right { transform:translate(0,-50%); }
@@ -265,9 +283,23 @@
             </div>
         </div>
     </div>
+    <div id="portal-context-menu" role="menu" aria-label="ตัวเลือกประตูมิติ">
+        <button type="button" id="portal-menu-normal" onclick="window.portalMenuConvertNormal()">— เปลี่ยนเป็นเส้นปกติ</button>
+        <button type="button" id="portal-menu-delete" class="danger" onclick="window.portalMenuDelete()">× ลบประตูมิติ</button>
+    </div>
+    <div id="portal-connect-ui" role="dialog" aria-modal="true" aria-labelledby="portal-connect-title" onclick="if(event.target===this)window.closePortalConnect()">
+        <div class="portal-connect-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <strong id="portal-connect-title" style="font-size:15px;">🌀 เชื่อมประตูมิติ</strong>
+                <button type="button" onclick="window.closePortalConnect()" title="ปิด (Esc)" aria-label="ปิด" style="background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:28px;height:28px;font-size:18px;line-height:22px;padding:0;">×</button>
+            </div>
+            <input id="portal-connect-input" type="search" placeholder="พิมพ์ชื่อ Node ปลายทาง หรือชื่อยุค (Area)…" autocomplete="off" aria-label="ค้นหา Node ปลายทาง">
+            <div id="portal-connect-list" role="listbox"></div>
+        </div>
+    </div>
     <div id="about-ui" role="dialog" aria-modal="true" aria-labelledby="about-title" onclick="if(event.target===this)window.closeAbout()">
         <div class="about-card">
-            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.03</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.04</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
             <details>
     <summary>🌿 แนะนำเบื้องต้น</summary>
     <p>MindMap ใช้จัดความคิดให้เห็นความสัมพันธ์ของหัวข้อ เส้นทาง เนื้อหา ภาพ และข้อมูลประกอบในกระดานเดียว เหมาะทั้งงานเล็กและแผนผังระยะยาว</p>
@@ -301,7 +333,8 @@
     <ul>
         <li>ชี้หรือเลือก Node เพื่อเห็นป้ายความสัมพันธ์รอบ Node; คลิกป้ายเพื่อไปปลายทาง, ดับเบิลคลิกเพื่อแก้คำ และลากเพื่อย้ายป้ายบนเส้น เมื่อไปถึง Node ระบบจะแสดงชื่อ Area ที่ครอบอยู่เป็นข้อความสีขนาดใหญ่ชั่วคราว</li>
         <li>คลิกเส้นเชื่อมเพื่อสร้าง Node จากจุดนั้น หรือกดค้างแล้วลากออกไปเพื่อกำหนดตำแหน่ง Node ใหม่</li>
-        <li><kbd>Alt</kbd> + คลิกซ้ายเส้นเชื่อม วนหัวลูกศร: ไม่มี → ไปข้างหน้า → ย้อนกลับ → สองหัว; <kbd>Alt</kbd> + เมาส์กลางบนเส้น วนเส้นทึบ → เส้นจุด → เส้นประ</li>
+        <li><kbd>Alt</kbd> + คลิกซ้ายเส้นเชื่อม วนหัวลูกศร: ไม่มี → ไปข้างหน้า → ย้อนกลับ → สองหัว; <kbd>Alt</kbd> + เมาส์กลางบนเส้น วนเส้นทึบ → เส้นจุด → เส้นประ → <b>ประตูมิติ</b></li>
+        <li><b>ประตูมิติ (Portal Link):</b> ซ่อนเส้นยาวข้ามผังเหลือเส้นสั้นพร้อมวงกลม <b>○</b> ทั้ง 2 ฝั่ง (ไม่มีข้อความค้างให้รก) — คลิกซ้ายที่วงกลมเพื่อกระโดดไปอีกฝั่ง, ชี้ที่ Node หรือวงกลมเพื่อดู/แก้ป้ายความสัมพันธ์พร้อมลูกศรทิศทางเหมือนเส้นปกติ, ลากวงกลมเพื่อย้ายตำแหน่งรอบ Node และคลิกขวาที่วงกลมเพื่อเปลี่ยนกลับเป็นเส้นปกติหรือลบ; เลือก Node แล้วกด <kbd>Alt</kbd> + <kbd>C</kbd> เพื่อสร้างประตูมิติด้วยการค้นชื่อปลายทาง และกด <kbd>Alt</kbd> + <kbd>Backspace</kbd> เพื่อย้อนกลับตำแหน่งก่อนวาร์ป</li>
         <li><b>│ Line</b> เป็นเส้นแบ่งอิสระ: ลากปลายเพื่อกำหนดมุม, กด <kbd>Shift</kbd> เพื่อล็อกแนวนอน/แนวตั้ง และใช้ Snap ล็อกปลายลงกริด; เมื่อเลือก Line หลายเส้น การลากปลายของเส้นหลักจะยืดทุกเส้นพร้อมกัน</li>
         <li><b>T Text ลอย</b> มีชื่อและ Description, ดับเบิลคลิกเพื่อแก้, <kbd>Shift</kbd> + <kbd>Enter</kbd> เพื่อขึ้นบรรทัดใหม่ และใช้ A+/A− ปรับขนาด</li>
         <li><b>🟨 Area</b> เปิดโหมดวาดพื้นหลัง: ลากเพื่อสร้าง/ย้าย, กด <kbd>Shift</kbd> เพื่อล็อกแกน และใช้จุดรอบกรอบปรับขนาด; เมื่อเลือก Area หลายพื้นที่ การลากจุดของ Area หลักจะยืดทุกพื้นที่พร้อมกัน</li>
@@ -314,7 +347,8 @@
     <summary>⌨️ Hotkeys</summary>
     <ul>
         <li><kbd>Alt</kbd> + ลาก — คัดลอกวัตถุหรือชุดที่เลือก</li>
-        <li><kbd>Alt</kbd> + คลิกซ้ายเส้น — วนหัวลูกศร; <kbd>Alt</kbd> + เมาส์กลางบนเส้น — วนรูปแบบเส้น</li>
+        <li><kbd>Alt</kbd> + คลิกซ้ายเส้น — วนหัวลูกศร; <kbd>Alt</kbd> + เมาส์กลางบนเส้น — วนรูปแบบเส้น (รวมประตูมิติ)</li>
+        <li><kbd>Alt</kbd> + <kbd>C</kbd> — สร้างประตูมิติด้วยการค้นชื่อ Node ปลายทาง; <kbd>Alt</kbd> + <kbd>Backspace</kbd> — ย้อนกลับตำแหน่งก่อนวาร์ป</li>
         <li><kbd>Alt</kbd> + <kbd>S</kbd> — <b>💾 HTML</b>; <kbd>Alt</kbd> + <kbd>B</kbd> — คัดลอก Bookmark; <kbd>Alt</kbd> + <kbd>R</kbd> — Fit/กลับมุมมอง</li>
         <li><kbd>Alt</kbd> + <kbd>Z</kbd> — <b>↩️ Undo</b>; <kbd>Alt</kbd> + <kbd>Y</kbd> — <b>↪️ Redo</b></li>
         <li><kbd>Alt</kbd> + <kbd>U</kbd>/<kbd>J</kbd>/<kbd>M</kbd> — T/C/B-Align; <kbd>Alt</kbd> + <kbd>I</kbd>/<kbd>O</kbd>/<kbd>P</kbd> — L/C/R-Align</li>
@@ -472,7 +506,7 @@
         let b = document.getElementById('b'), s = document.getElementById('s'), sb = document.getElementById('selBox');
         let nid = 0, drag = null, px, py, cx = -10000, cy = -10000, zoom = 1, isPan = false, isSel = false, sx, sy, isMoved = false, nodes = [], mmHistory = [], curStep = -1, dragStartX = 0, dragStartY = 0, dragStartPos = [], dragImageStartPos = [], dragAnnotationStartPos = [], dragAnchorKind = null, dragConnectorLines = [], dragRenderFrame = null, pendingDragPointer = null, images = [];
         let imagePlacements = [], imageLayerVisible = true, activeImageDetailId = null;
-        let annotations = { lines: [], texts: [], areas: [] }, selectedAnnotationId = null, selectedAnnotationTextId = null, selectedAreaId = null, editingAnnotationTextId = null, areaEditMode = false, activeAreaGestureCancel = null, lastAnnotationTextClick = { id:null, at:0 }, connectorNavHoverId = null, connectorNavHideTimer = null, editingConnectorRouteLabel = null, connectorRouteClickTimer = null;
+        let annotations = { lines: [], texts: [], areas: [] }, selectedAnnotationId = null, selectedAnnotationTextId = null, selectedAreaId = null, editingAnnotationTextId = null, areaEditMode = false, activeAreaGestureCancel = null, lastAnnotationTextClick = { id:null, at:0 }, connectorNavHoverId = null, connectorNavHideTimer = null, editingConnectorRouteLabel = null, connectorRouteClickTimer = null, portalContextTarget = null, portalConnectSourceId = null, portalConnectMatches = [], portalConnectActiveIndex = 0, editingPortalLabel = null, navJumpHistory = [];
         const imageDomById = new Map(), imageThumbUrlByAsset = new Map(), selectedImageIds = new Set();
         let activeProjectId = 'local-' + Date.now().toString(36);
         const MM_PROJECT_FORMAT = 'mindmap-project';
@@ -663,9 +697,15 @@
             let hovered = connectorNavHoverId && document.getElementById(connectorNavHoverId); if(hovered) return hovered;
             let selected = nodes.filter(node => node.classList.contains('sel')); return selected.length === 1 ? selected[0] : null;
         }
-        function connectorRoutePoint(line, position) { return { x1:parseFloat(line.getAttribute('x1')), y1:parseFloat(line.getAttribute('y1')), x2:parseFloat(line.getAttribute('x2')), y2:parseFloat(line.getAttribute('y2')), position:clampConnectorRoutePosition(position, .5) }; }
+        function connectorRoutePoint(line, position, side) {
+            if(side && normalizeConnectorStyle(line.dataset.style) === 'portal') {
+                let geom = portalGeometryForSide(line, side);
+                if(geom) return side === 'n1' ? { x1:geom.x1, y1:geom.y1, x2:geom.x2, y2:geom.y2, position:clampConnectorRoutePosition(position, .5) } : { x1:geom.x2, y1:geom.y2, x2:geom.x1, y2:geom.y1, position:clampConnectorRoutePosition(position, .5) };
+            }
+            return { x1:parseFloat(line.getAttribute('x1')), y1:parseFloat(line.getAttribute('y1')), x2:parseFloat(line.getAttribute('x2')), y2:parseFloat(line.getAttribute('y2')), position:clampConnectorRoutePosition(position, .5) };
+        }
         function connectorRouteLabelPlacement(line, labels, side) {
-            let label = labels[side], node = endpointNodeForRouteLabel(line, side), point = connectorRoutePoint(line, .5), dx = point.x2 - point.x1, dy = point.y2 - point.y1, length = Math.hypot(dx, dy), junction = !!(node && node.classList.contains('j'));
+            let label = labels[side], node = endpointNodeForRouteLabel(line, side), point = connectorRoutePoint(line, .5, side), dx = point.x2 - point.x1, dy = point.y2 - point.y1, length = Math.hypot(dx, dy), junction = !!(node && node.classList.contains('j'));
             if(!Number.isFinite(length) || length < .001) return null;
             let position = label.position;
             if(label.autoPlacement) {
@@ -675,27 +715,41 @@
             } else if(!Number.isFinite(position)) {
                 position = .5; label.position = position; setConnectorRouteLabels(line, labels);
             }
-            point = connectorRoutePoint(line, position);
+            point = connectorRoutePoint(line, position, side);
             let x = point.x1 + (point.x2 - point.x1) * point.position, y = point.y1 + (point.y2 - point.y1) * point.position;
             return { point:point, x:x, y:y };
         }
         function centreAutomaticRouteLabelOnConnector(el, line, side) {
-            let node = endpointNodeForRouteLabel(line, side), point = connectorRoutePoint(line, .5), dx = point.x2 - point.x1, dy = point.y2 - point.y1, length = Math.hypot(dx, dy); if(!node || !Number.isFinite(length) || length < .001) return;
+            let node = endpointNodeForRouteLabel(line, side), point = connectorRoutePoint(line, .5, side), dx = point.x2 - point.x1, dy = point.y2 - point.y1, length = Math.hypot(dx, dy); if(!node || !Number.isFinite(length) || length < .001) return;
             let outwardX = (side === 'n1' ? dx : -dx) / length, outwardY = (side === 'n1' ? dy : -dy) / length, halfExtent = Math.abs(outwardX) * el.offsetWidth / 2 + Math.abs(outwardY) * el.offsetHeight / 2, gap = node.classList.contains('j') ? 10 : 14, distance = Math.min(length * .36, gap + halfExtent), position = side === 'n1' ? distance / length : 1 - distance / length;
             let x = point.x1 + dx * position, y = point.y1 + dy * position; el.style.left = x + 'px'; el.style.top = y + 'px';
         }
-        function connectorRouteDirectionIcon(line, side) { let point = connectorRoutePoint(line, .5), dx = side === 'n1' ? point.x2 - point.x1 : point.x1 - point.x2, dy = side === 'n1' ? point.y2 - point.y1 : point.y1 - point.y2; if(!Number.isFinite(dx) || !Number.isFinite(dy) || (Math.abs(dx) < .001 && Math.abs(dy) < .001)) return '→'; let icons = ['→','↘','↓','↙','←','↖','↑','↗'], index = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)); return icons[(index + 8) % 8]; }
+        function connectorRouteDirectionIcon(line, side) { let point = connectorRoutePoint(line, .5, side), dx = side === 'n1' ? point.x2 - point.x1 : point.x1 - point.x2, dy = side === 'n1' ? point.y2 - point.y1 : point.y1 - point.y2; if(!Number.isFinite(dx) || !Number.isFinite(dy) || (Math.abs(dx) < .001 && Math.abs(dy) < .001)) return '→'; let icons = ['→','↘','↓','↙','←','↖','↑','↗'], index = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)); return icons[(index + 8) % 8]; }
         function connectorRouteTarget(line, side) { return document.getElementById(side === 'n1' ? line.dataset.n2 : line.dataset.n1); }
         function finishConnectorRouteLabelEdit(save) {
             let edit = editingConnectorRouteLabel; if(!edit) return; let line = document.getElementById(edit.lineId); if(line && !save) { let labels = connectorRouteLabels(line); labels[edit.side].text = edit.originalText; setConnectorRouteLabels(line, labels); }
             editingConnectorRouteLabel = null; renderConnectorRouteLabels(); if(save) window.doSaveState();
         }
         window.editConnectorRouteLabel = function(lineId, side) { let line = document.getElementById(lineId); if(!line) return; let labels = connectorRouteLabels(line); editingConnectorRouteLabel = { lineId:lineId, side:side, originalText:labels[side].text }; cancelConnectorNavigationHide(); renderConnectorRouteLabels(); };
-        function jumpToConnectorRouteTarget(lineId, side) { let line = document.getElementById(lineId), target = line && connectorRouteTarget(line, side); if(!target) return; let viewport = getUsableViewport(), bounds = nodeCanvasBounds(target); cx = viewport.centerX - (bounds.left + bounds.right) / 2 * zoom; cy = viewport.centerY - (bounds.top + bounds.bottom) / 2 * zoom; updateTransform(); clearFitRestore(); window.showToast('🧭 ไปยัง node ที่เชื่อมอยู่'); showNodeAreaContext(target); }
+        function pushNavJumpHistory() {
+            let last = navJumpHistory[navJumpHistory.length - 1];
+            if(last && Math.abs(last.cx - cx) < 20 && Math.abs(last.cy - cy) < 20 && Math.abs(last.zoom - zoom) < .001) return;
+            navJumpHistory.push({ cx:cx, cy:cy, zoom:zoom });
+            if(navJumpHistory.length > 30) navJumpHistory.shift();
+        }
+        window.jumpBackView = function() {
+            if(!navJumpHistory.length) { window.showToast('ℹ️ ยังไม่มีตำแหน่งก่อนหน้าให้ย้อนกลับ'); return false; }
+            let prev = navJumpHistory.pop();
+            cx = prev.cx; cy = prev.cy; zoom = prev.zoom;
+            updateTransform(); clearFitRestore();
+            window.showToast('↩️ ย้อนกลับตำแหน่งก่อนหน้า');
+            return true;
+        };
+        function jumpToConnectorRouteTarget(lineId, side) { let line = document.getElementById(lineId), target = line && connectorRouteTarget(line, side); if(!target) return; pushNavJumpHistory(); let viewport = getUsableViewport(), bounds = nodeCanvasBounds(target); cx = viewport.centerX - (bounds.left + bounds.right) / 2 * zoom; cy = viewport.centerY - (bounds.top + bounds.bottom) / 2 * zoom; updateTransform(); clearFitRestore(); window.showToast('🧭 ไปยัง node ที่เชื่อมอยู่'); showNodeAreaContext(target); }
         function beginConnectorRouteLabelPointer(e, lineId, side) {
             e.preventDefault(); e.stopPropagation(); cancelConnectorNavigationHide(); let line = document.getElementById(lineId); if(!line || editingConnectorRouteLabel) return; let labels = connectorRouteLabels(line), label = labels[side];
             let startX = e.clientX, startY = e.clientY, moved = false, key = lineId + ':' + side;
-            function move(event) { if(Math.hypot(event.clientX - startX, event.clientY - startY) > 4) moved = true; if(!moved) return; let point = connectorRoutePoint(line, label.position), dx = point.x2 - point.x1, dy = point.y2 - point.y1, lengthSq = dx * dx + dy * dy; if(lengthSq < .001) return; let x = (event.clientX - cx) / zoom, y = (event.clientY - cy) / zoom, next = Math.min(1, Math.max(0, ((x - point.x1) * dx + (y - point.y1) * dy) / lengthSq)); let latest = connectorRouteLabels(line); latest[side].position = next; latest[side].autoPlacement = false; latest[side].placementRevision = ROUTE_LABEL_PLACEMENT_REVISION; setConnectorRouteLabels(line, latest); renderConnectorRouteLabels(); }
+            function move(event) { if(Math.hypot(event.clientX - startX, event.clientY - startY) > 4) moved = true; if(!moved) return; let point = connectorRoutePoint(line, label.position, side), dx = point.x2 - point.x1, dy = point.y2 - point.y1, lengthSq = dx * dx + dy * dy; if(lengthSq < .001) return; let x = (event.clientX - cx) / zoom, y = (event.clientY - cy) / zoom, next = Math.min(1, Math.max(0, ((x - point.x1) * dx + (y - point.y1) * dy) / lengthSq)); let latest = connectorRouteLabels(line); latest[side].position = next; latest[side].autoPlacement = false; latest[side].placementRevision = ROUTE_LABEL_PLACEMENT_REVISION; setConnectorRouteLabels(line, latest); renderConnectorRouteLabels(); }
             function up() { document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up); if(moved) { window.doSaveState(); return; } let now = Date.now(); if(window.__routeLabelLastClick && window.__routeLabelLastClick.key === key && now - window.__routeLabelLastClick.at < 420) { if(connectorRouteClickTimer) clearTimeout(connectorRouteClickTimer); connectorRouteClickTimer = null; window.__routeLabelLastClick = null; window.editConnectorRouteLabel(lineId, side); return; } window.__routeLabelLastClick = { key:key, at:now }; connectorRouteClickTimer = setTimeout(() => { connectorRouteClickTimer = null; if(window.__routeLabelLastClick && window.__routeLabelLastClick.key === key) { window.__routeLabelLastClick = null; jumpToConnectorRouteTarget(lineId, side); } }, 420); }
             document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
         }
@@ -800,6 +854,7 @@
         }
 
         function centerFindNode(node) {
+            pushNavJumpHistory();
             let toolbar = document.getElementById('mm-ui');
             let usableTop = !uiHidden && toolbar.style.display !== 'none' ? toolbar.getBoundingClientRect().bottom : 0;
             let centerX = window.innerWidth / 2;
@@ -1445,6 +1500,8 @@
             clone.querySelectorAll('.annotation-area.selected').forEach(area => area.classList.remove('selected'));
             let clonedAreaLayer = clone.querySelector('#annotation-area-layer'); if(clonedAreaLayer) clonedAreaLayer.classList.remove('area-editing');
             let clonedAreaButton = clone.querySelector('#area-mode-btn'); if(clonedAreaButton) clonedAreaButton.classList.remove('active');
+            let clonedPortalMenu = clone.querySelector('#portal-context-menu'); if(clonedPortalMenu) clonedPortalMenu.style.display = 'none';
+            let clonedPortalConnect = clone.querySelector('#portal-connect-ui'); if(clonedPortalConnect) clonedPortalConnect.style.display = 'none';
             clone.querySelectorAll('.annotation-text-content[contenteditable="true"]').forEach(content => content.contentEditable = 'false');
             let cloneCanvas = clone.querySelector('#b'); cloneCanvas.querySelectorAll('.img-float').forEach(im => im.remove());
             for(let placement of state.images) {
@@ -1489,7 +1546,7 @@
             let state = mmHistory[curStep] || { nodes: [], lines: [], images: [], annotations: { lines: [], texts: [], areas: [] }, nid: nid };
             let copy = cloneMindmapState(state);
             copy.nodes = (copy.nodes || []).map(node => Object.assign({}, node, { bg:normalizeStoredColor(node.bg, ''), fg:normalizeStoredColor(node.fg, ''), bd:normalizeStoredColor(node.bd, '') }));
-            copy.lines = (copy.lines || []).map(line => Object.assign({}, line, { arrow:normalizeConnectorArrow(line.arrow), style:normalizeConnectorStyle(line.style), routeLabels:normalizeConnectorRouteLabels(line.routeLabels) }));
+            copy.lines = (copy.lines || []).map(line => Object.assign({}, line, { arrow:normalizeConnectorArrow(line.arrow), style:normalizeConnectorStyle(line.style), routeLabels:normalizeConnectorRouteLabels(line.routeLabels), portalOffsets:normalizePortalOffsets(line.portalOffsets) }));
             copy.images = copy.images || []; copy.annotations = normalizedAnnotations(copy.annotations);
             copy.nid = typeof copy.nid === 'number' ? copy.nid : nid;
             copy.views = { cx: cx, cy: cy, zoom: zoom };
@@ -1571,14 +1628,14 @@
             if(!source || !Array.isArray(source.nodes)) throw new Error('ไม่พบข้อมูล node ของ Mindmap ในไฟล์นี้');
             let state = cloneMindmapState(source);
             state.nodes = state.nodes.map(node => Object.assign({}, node, { bg:normalizeStoredColor(node.bg, ''), fg:normalizeStoredColor(node.fg, ''), bd:normalizeStoredColor(node.bd, '') }));
-            state.lines = (Array.isArray(state.lines) ? state.lines : []).map(line => Object.assign({}, line, { arrow:normalizeConnectorArrow(line.arrow), style:normalizeConnectorStyle(line.style), routeLabels:normalizeConnectorRouteLabels(line.routeLabels) }));
+            state.lines = (Array.isArray(state.lines) ? state.lines : []).map(line => Object.assign({}, line, { arrow:normalizeConnectorArrow(line.arrow), style:normalizeConnectorStyle(line.style), routeLabels:normalizeConnectorRouteLabels(line.routeLabels), portalOffsets:normalizePortalOffsets(line.portalOffsets) }));
             state.images = Array.isArray(state.images) ? state.images : [];
             state.annotations = normalizedAnnotations(state.annotations);
             if(documentData && documentData.views && !state.views) state.views = documentData.views;
             return state;
         }
         function applyImportedState(state) {
-            clearFitRestore();
+            clearFitRestore(); navJumpHistory = []; closePortalContextMenu(); window.closePortalConnect();
             activeProjectId = newId('project'); revokeImageThumbUrls();
             if(state.views) {
                 if(Number.isFinite(state.views.cx)) cx = state.views.cx;
@@ -1597,7 +1654,7 @@
                 assets.push({ assetId: asset.assetId, originalPath, thumbnailPath, mimeType: asset.mimeType, thumbnailMimeType: thumb && thumb.mimeType || 'image/png', checksum: asset.checksum, originalName: asset.originalName || '' });
                 zip.file(originalPath, asset.blob); if(thumb && thumb.blob) zip.file(thumbnailPath, thumb.blob);
             }
-            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.03', createdAt: new Date().toISOString(), assets: assets };
+            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.04', createdAt: new Date().toISOString(), assets: assets };
             zip.file('manifest.json', JSON.stringify(manifest, null, 2));
             zip.file('mindmap.json', JSON.stringify(state));
             return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
@@ -1756,7 +1813,7 @@
             let nidBefore = nid, nodeMap = new Map(), copiedNodeIds = [], copiedImageIds = [], copiedConnectorIds = [];
             originalNodes.forEach(node => { let state = cloneMindmapState(nodeStateFromElement(node)); state.id = 'n' + nid++; nodeMap.set(node.id, state.id); createNodeFromState(state); copiedNodeIds.push(state.id); });
             originalImages.forEach(placement => { let copy = cloneMindmapState(placement); copy.id = 'im' + nid++; imagePlacements.push(copy); copiedImageIds.push(copy.id); });
-            Array.from(s.querySelectorAll('line[data-n1][data-n2]')).filter(line => nodeMap.has(line.dataset.n1) && nodeMap.has(line.dataset.n2)).forEach(line => { let copy = createConnectorFromState({ id:newId('l'), n1:nodeMap.get(line.dataset.n1), n2:nodeMap.get(line.dataset.n2), arrow:normalizeConnectorArrow(line.dataset.arrow), style:normalizeConnectorStyle(line.dataset.style), routeLabels:connectorRouteLabels(line) }, false); copiedConnectorIds.push(copy.id); updateLine(copy); });
+            Array.from(s.querySelectorAll('line[data-n1][data-n2]')).filter(line => nodeMap.has(line.dataset.n1) && nodeMap.has(line.dataset.n2)).forEach(line => { let copy = createConnectorFromState({ id:newId('l'), n1:nodeMap.get(line.dataset.n1), n2:nodeMap.get(line.dataset.n2), arrow:normalizeConnectorArrow(line.dataset.arrow), style:normalizeConnectorStyle(line.dataset.style), routeLabels:connectorRouteLabels(line), portalOffsets:connectorPortalOffsets(line) }, false); copiedConnectorIds.push(copy.id); updateLine(copy); });
             renderImageLayer();
             return { nidBefore:nidBefore, nodeMap:nodeMap, copiedNodeIds:copiedNodeIds, copiedImageIds:copiedImageIds, copiedConnectorIds:copiedConnectorIds };
         }
@@ -1788,13 +1845,13 @@
         window.doSaveState = function() { 
             pruneConnectorHitLines();
             let state = nodes.map(nodeStateFromElement);
-            let lines = Array.from(s.querySelectorAll('line[data-n1][data-n2]')).map(l => ({ id: l.id, n1: l.dataset.n1, n2: l.dataset.n2, arrow: normalizeConnectorArrow(l.dataset.arrow), style:normalizeConnectorStyle(l.dataset.style), routeLabels: connectorRouteLabels(l) }));
+            let lines = Array.from(s.querySelectorAll('line[data-n1][data-n2]')).map(l => { let item = { id: l.id, n1: l.dataset.n1, n2: l.dataset.n2, arrow: normalizeConnectorArrow(l.dataset.arrow), style:normalizeConnectorStyle(l.dataset.style), routeLabels: connectorRouteLabels(l) }; let po = connectorPortalOffsets(l); if(po.n1 || po.n2) item.portalOffsets = po; return item; });
             let imgState = cloneMindmapState(imagePlacements);
             if(curStep < mmHistory.length - 1) mmHistory = mmHistory.slice(0, curStep + 1);
             let annotationState = normalizedAnnotations(annotations);
             let snapshot = {nodes: state, lines: lines, images: imgState, annotations: annotationState, nid: nid};
             mmHistory.push(snapshot);
-            curStep++; window.saveBackup(); projectStore.saveGraph(snapshot).catch(err => console.warn('Image project autosave:', err)); renderConnectorRouteLabels(); renderJunctionMiniTools();
+            curStep++; window.saveBackup(); projectStore.saveGraph(snapshot).catch(err => console.warn('Image project autosave:', err)); renderConnectorRouteLabels(); renderJunctionMiniTools(); if(s.querySelector('line[data-style="portal"]')) s.querySelectorAll('line[data-style="portal"]').forEach(line => renderPortalForLine(line));
         };
         
         window.doUndo = function() { if(nodeNoteId || areaNoteId) window.closeNodeNote(); if(curStep > 0) window.loadState(curStep - 1); }; window.doRedo = function() { if(nodeNoteId || areaNoteId) window.closeNodeNote(); if(curStep < mmHistory.length - 1) window.loadState(curStep + 1); };
@@ -1832,7 +1889,7 @@
         const NODE_HISTORY_FIELDS = ['x','y','bg','fg','bd','shape','fs','dfs','txt','desc','note','type'];
         function nodeHistoryStateMatches(first, second) { return !!first && !!second && NODE_HISTORY_FIELDS.every(field => (first[field] || '') === (second[field] || '')); }
         function nodeHistoryChangeAffectsGeometry(first, second) { return !first || ['x','y','shape','fs','dfs','txt','desc','type'].some(field => (first[field] || '') !== (second[field] || '')); }
-        function lineHistoryStateMatches(first, second) { return !!first && !!second && first.n1 === second.n1 && first.n2 === second.n2 && normalizeConnectorArrow(first.arrow) === normalizeConnectorArrow(second.arrow) && normalizeConnectorStyle(first.style) === normalizeConnectorStyle(second.style) && JSON.stringify(normalizeConnectorRouteLabels(first.routeLabels)) === JSON.stringify(normalizeConnectorRouteLabels(second.routeLabels)); }
+        function lineHistoryStateMatches(first, second) { return !!first && !!second && first.n1 === second.n1 && first.n2 === second.n2 && normalizeConnectorArrow(first.arrow) === normalizeConnectorArrow(second.arrow) && normalizeConnectorStyle(first.style) === normalizeConnectorStyle(second.style) && JSON.stringify(normalizeConnectorRouteLabels(first.routeLabels)) === JSON.stringify(normalizeConnectorRouteLabels(second.routeLabels)) && JSON.stringify(normalizePortalOffsets(first.portalOffsets)) === JSON.stringify(normalizePortalOffsets(second.portalOffsets)); }
         function patchNodeFromState(node, state) {
             let title = node.querySelector('.nt'), description = node.querySelector('.nd'), nextTitle = typeof state.txt === 'string' ? state.txt : '', nextDescription = typeof state.desc === 'string' ? state.desc : '';
             node.style.left = state.x; node.style.top = state.y; node.dataset.note = state.note || ''; node.dataset.shape = state.shape || 'box';
@@ -1848,10 +1905,10 @@
             let node = document.createElement('div'); node.className = normalizedHistoryNodeType(state.type) === 'j' ? 'n j' : 'n'; node.id = state.id; node.innerHTML = nodeContentsForState(state); b.appendChild(node); nodes.push(node); patchNodeFromState(node, state); attachNodeEvents(node); return node;
         }
         function createConnectorFromState(state, render) {
-            let line = document.createElementNS('http://www.w3.org/2000/svg', 'line'); line.setAttribute('stroke', 'var(--bc)'); line.setAttribute('stroke-width', '3'); line.id = state.id; line.dataset.n1 = state.n1; line.dataset.n2 = state.n2; line.dataset.arrow = normalizeConnectorArrow(state.arrow); line.dataset.style = normalizeConnectorStyle(state.style); setConnectorRouteLabels(line, state.routeLabels); s.appendChild(line); if(render !== false) updateLine(line); return line;
+            let line = document.createElementNS('http://www.w3.org/2000/svg', 'line'); line.setAttribute('stroke', 'var(--bc)'); line.setAttribute('stroke-width', '3'); line.id = state.id; line.dataset.n1 = state.n1; line.dataset.n2 = state.n2; line.dataset.arrow = normalizeConnectorArrow(state.arrow); line.dataset.style = normalizeConnectorStyle(state.style); setConnectorRouteLabels(line, state.routeLabels); setConnectorPortalOffsets(line, state.portalOffsets); s.appendChild(line); if(render !== false) updateLine(line); return line;
         }
         function removeConnectorElement(line) {
-            if(!line) return; let middle = document.getElementById('mb_' + line.id), hit = document.getElementById('hit_' + line.id); if(middle) middle.remove(); if(hit) hit.remove(); line.remove();
+            if(!line) return; removePortalForLine(line.id); let middle = document.getElementById('mb_' + line.id), hit = document.getElementById('hit_' + line.id); if(middle) middle.remove(); if(hit) hit.remove(); line.remove();
         }
         function patchImagesFromState(nextImages) {
             let nextById = new Map((nextImages || []).map(placement => [placement.id, placement]));
@@ -1859,7 +1916,7 @@
             imagePlacements = cloneMindmapState(nextImages || []); renderImageLayer();
         }
         function resetTransientStateForLoad() {
-            if(activeAreaGestureCancel) activeAreaGestureCancel(); cancelActiveNodeDragForStateLoad(); clearFindHighlight(); connectorNavHoverId = null; selectedAnnotationId = null; selectedAnnotationTextId = null; selectedAreaId = null; editingAnnotationTextId = null; editingConnectorRouteLabel = null;
+            if(activeAreaGestureCancel) activeAreaGestureCancel(); cancelActiveNodeDragForStateLoad(); clearFindHighlight(); closePortalContextMenu(); editingPortalLabel = null; connectorNavHoverId = null; selectedAnnotationId = null; selectedAnnotationTextId = null; selectedAreaId = null; editingAnnotationTextId = null; editingConnectorRouteLabel = null;
             nodeNoteId = null; areaNoteId = null; document.getElementById('node-note-ui').style.display = 'none'; selectionRegistry.items.clear(); selectionRegistry.primary = null; selectedImageIds.clear(); nodes.forEach(node => node.classList.remove('sel','primary-sel')); document.querySelectorAll('.connector-route-label, .junction-mini-tools').forEach(el => el.remove());
         }
         function patchCompatibleState(state, step, topology) {
@@ -1867,8 +1924,8 @@
             resetTransientStateForLoad(); let changedGeometryNodeIds = new Set(), affectedLines = new Set();
             nodes.forEach(node => { let next = topology.nodeStates.get(node.id), before = previousNodes.get(node.id); if(nodeHistoryStateMatches(before, next)) return; if(nodeHistoryChangeAffectsGeometry(before, next)) changedGeometryNodeIds.add(node.id); patchNodeFromState(node, next); });
             topology.domLines.forEach(line => {
-                let ls = topology.lineStates.get(line.id), nextArrow = normalizeConnectorArrow(ls.arrow), nextStyle = normalizeConnectorStyle(ls.style), nextLabels = JSON.stringify(normalizeConnectorRouteLabels(ls.routeLabels));
-                if(!lineHistoryStateMatches(previousLines.get(line.id), ls) || line.dataset.arrow !== nextArrow || line.dataset.style !== nextStyle || line.dataset.routeLabels !== nextLabels) { line.dataset.arrow = nextArrow; line.dataset.style = nextStyle; line.dataset.routeLabels = nextLabels; affectedLines.add(line); }
+                let ls = topology.lineStates.get(line.id), nextArrow = normalizeConnectorArrow(ls.arrow), nextStyle = normalizeConnectorStyle(ls.style), nextLabels = JSON.stringify(normalizeConnectorRouteLabels(ls.routeLabels)), nextPortal = JSON.stringify(normalizePortalOffsets(ls.portalOffsets));
+                if(!lineHistoryStateMatches(previousLines.get(line.id), ls) || line.dataset.arrow !== nextArrow || line.dataset.style !== nextStyle || line.dataset.routeLabels !== nextLabels || (line.dataset.portalOffsets || '') !== nextPortal) { line.dataset.arrow = nextArrow; line.dataset.style = nextStyle; line.dataset.routeLabels = nextLabels; line.dataset.portalOffsets = nextPortal; affectedLines.add(line); }
                 if(changedGeometryNodeIds.has(line.dataset.n1) || changedGeometryNodeIds.has(line.dataset.n2)) affectedLines.add(line);
             });
             updateLinesBatched(affectedLines);
@@ -1895,8 +1952,8 @@
                 let line = document.getElementById(ls.id);
                 if(!line || line.namespaceURI !== 'http://www.w3.org/2000/svg' || line.tagName.toLowerCase() !== 'line') { line = createConnectorFromState(ls, false); affectedLines.add(line); }
                 else {
-                    let nextArrow = normalizeConnectorArrow(ls.arrow), nextStyle = normalizeConnectorStyle(ls.style), nextLabels = JSON.stringify(normalizeConnectorRouteLabels(ls.routeLabels));
-                    if(!lineHistoryStateMatches(previousLines.get(ls.id), ls) || line.dataset.arrow !== nextArrow || line.dataset.style !== nextStyle || line.dataset.routeLabels !== nextLabels) { line.dataset.arrow = nextArrow; line.dataset.style = nextStyle; line.dataset.routeLabels = nextLabels; affectedLines.add(line); }
+                    let nextArrow = normalizeConnectorArrow(ls.arrow), nextStyle = normalizeConnectorStyle(ls.style), nextLabels = JSON.stringify(normalizeConnectorRouteLabels(ls.routeLabels)), nextPortal = JSON.stringify(normalizePortalOffsets(ls.portalOffsets));
+                    if(!lineHistoryStateMatches(previousLines.get(ls.id), ls) || line.dataset.arrow !== nextArrow || line.dataset.style !== nextStyle || line.dataset.routeLabels !== nextLabels || (line.dataset.portalOffsets || '') !== nextPortal) { line.dataset.arrow = nextArrow; line.dataset.style = nextStyle; line.dataset.routeLabels = nextLabels; line.dataset.portalOffsets = nextPortal; affectedLines.add(line); }
                 }
                 if(changedGeometryNodeIds.has(ls.n1) || changedGeometryNodeIds.has(ls.n2)) affectedLines.add(line);
             }
@@ -1905,7 +1962,7 @@
             renderAreas(); renderAnnotations(); renderAnnotationTexts(); renderConnectorRouteLabels(); renderJunctionMiniTools();
         }
         function rebuildStateFully(state, step) {
-            resetTransientStateForLoad(); nodes.forEach(n => n.remove()); s.innerHTML = '<g id="annotation-layer"></g>'; ensureAnnotationAreaLayer().innerHTML = ''; ensureAnnotationTextLayer().innerHTML = ''; document.querySelectorAll('.mb').forEach(el => el.remove()); nodes = []; imageDomById.forEach(im => im.remove()); imageDomById.clear(); images = []; imagePlacements = cloneMindmapState(state.images || []); annotations = normalizedAnnotations(state.annotations); nid = typeof state.nid === 'number' ? state.nid : 0;
+            resetTransientStateForLoad(); nodes.forEach(n => n.remove()); s.innerHTML = '<g id="annotation-layer"></g>'; ensureAnnotationAreaLayer().innerHTML = ''; ensureAnnotationTextLayer().innerHTML = ''; document.querySelectorAll('.mb, .portal-endpoint').forEach(el => el.remove()); nodes = []; imageDomById.forEach(im => im.remove()); imageDomById.clear(); images = []; imagePlacements = cloneMindmapState(state.images || []); annotations = normalizedAnnotations(state.annotations); nid = typeof state.nid === 'number' ? state.nid : 0;
             state.nodes.forEach(ns => createNodeFromState(ns)); state.lines.forEach(ls => createConnectorFromState(ls, false));
             updateAll(); curStep = step; renderAreas(); renderAnnotations(); renderAnnotationTexts(); renderImageLayer();
         }
@@ -1970,7 +2027,207 @@
         function removeImagePlacement(id) { let index = imagePlacements.findIndex(p => p.id === id); if(index < 0) return false; selectionRegistry.items.delete(selectionKey('image', id)); selectedImageIds.delete(id); imagePlacements.splice(index, 1); removeImageDom(id); return true; }
         window.delImage = function(id) { if(removeImagePlacement(id)) { syncSelectionVisuals(); window.doSaveState(); } };
         function normalizeConnectorArrow(value) { return ['none', 'forward', 'reverse', 'both'].includes(value) ? value : 'none'; }
-        function normalizeConnectorStyle(value) { return ['solid', 'dotted', 'dashed'].includes(value) ? value : 'solid'; }
+        function normalizeConnectorStyle(value) { return ['solid', 'dotted', 'dashed', 'portal'].includes(value) ? value : 'solid'; }
+        function normalizePortalOffset(value) { return value && Number.isFinite(value.dx) && Number.isFinite(value.dy) ? { dx:Math.round(value.dx * 100) / 100, dy:Math.round(value.dy * 100) / 100 } : null; }
+        function normalizePortalOffsets(value) { return { n1:normalizePortalOffset(value && value.n1), n2:normalizePortalOffset(value && value.n2) }; }
+        function connectorPortalOffsets(line) { try { return normalizePortalOffsets(JSON.parse(line.dataset.portalOffsets || '')); } catch(e) { return { n1:null, n2:null }; } }
+        function setConnectorPortalOffsets(line, value) { let norm = normalizePortalOffsets(value); line.dataset.portalOffsets = JSON.stringify(norm); }
+        function plainNodeTitle(node, maxLen) {
+            let raw = node && node.querySelector('.nt') ? (node.querySelector('.nt').textContent || '').replace(/\s+/g, ' ').trim() : '';
+            if(!raw) raw = 'Node';
+            return maxLen && raw.length > maxLen ? raw.slice(0, maxLen - 1) + '…' : raw;
+        }
+        function closePortalContextMenu() {
+            portalContextTarget = null;
+            let menu = document.getElementById('portal-context-menu');
+            if(menu) menu.style.display = 'none';
+        }
+        function openPortalContextMenu(event, lineId) {
+            event.preventDefault(); event.stopPropagation();
+            portalContextTarget = lineId;
+            let menu = document.getElementById('portal-context-menu'); if(!menu) return;
+            menu.style.display = 'flex';
+            let x = Math.min(event.clientX, window.innerWidth - 180), y = Math.min(event.clientY, window.innerHeight - 90);
+            menu.style.left = Math.max(8, x) + 'px'; menu.style.top = Math.max(8, y) + 'px';
+        }
+        window.portalMenuConvertNormal = function() {
+            let line = portalContextTarget && document.getElementById(portalContextTarget);
+            closePortalContextMenu(); if(!line) return;
+            line.dataset.style = 'solid'; updateLine(line); window.doSaveState();
+            window.showToast('— เปลี่ยนเป็นเส้นเชื่อมปกติแล้ว');
+        };
+        window.portalMenuDelete = function() {
+            let line = portalContextTarget && document.getElementById(portalContextTarget);
+            closePortalContextMenu(); if(!line) return;
+            removeConnectorElement(line); window.doSaveState();
+            window.showToast('× ลบประตูมิติแล้ว');
+        };
+        function removePortalForLine(lineId) {
+            if(!lineId) return;
+            ['n1','n2'].forEach(side => {
+                let stub = document.getElementById('pstub_' + lineId + '_' + side); if(stub) stub.remove();
+                let hit = document.getElementById('phit_' + lineId + '_' + side); if(hit) hit.remove();
+                let ep = document.getElementById('pep_' + lineId + '_' + side); if(ep) ep.remove();
+            });
+            if(portalContextTarget === lineId) closePortalContextMenu();
+        }
+        function portalGeometryForSide(line, side, boundsCache) {
+            let node = endpointNodeForRouteLabel(line, side), other = connectorRouteTarget(line, side);
+            if(!node || !other) return null;
+            let b1 = (boundsCache instanceof Map && boundsCache.get(node.id)) || nodeCanvasBounds(node);
+            let b2 = (boundsCache instanceof Map && boundsCache.get(other.id)) || nodeCanvasBounds(other);
+            let c1x = (b1.left + b1.right) / 2, c1y = (b1.top + b1.bottom) / 2, hw = Math.max((b1.right - b1.left) / 2, 1), hh = Math.max((b1.bottom - b1.top) / 2, 1);
+            let offsets = connectorPortalOffsets(line), custom = offsets[side], px, py;
+            if(custom) { px = c1x + custom.dx; py = c1y + custom.dy; }
+            else {
+                let c2x = (b2.left + b2.right) / 2, c2y = (b2.top + b2.bottom) / 2, dx = c2x - c1x, dy = c2y - c1y, len = Math.hypot(dx, dy);
+                let ux = len > .001 ? dx / len : 1, uy = len > .001 ? dy / len : 0;
+                let edgeDist = 1 / Math.max(Math.abs(ux) / hw, Math.abs(uy) / hh);
+                px = c1x + ux * (edgeDist + 56); py = c1y + uy * (edgeDist + 56);
+            }
+            let vx = px - c1x, vy = py - c1y, vlen = Math.hypot(vx, vy);
+            let ux = vlen > .001 ? vx / vlen : 1, uy = vlen > .001 ? vy / vlen : 0;
+            let edgeDist = 1 / Math.max(Math.abs(ux) / hw, Math.abs(uy) / hh);
+            let x1 = c1x + ux * edgeDist, y1 = c1y + uy * edgeDist;
+            let endDist = Math.max(edgeDist, vlen - 10);
+            let x2 = c1x + ux * endDist, y2 = c1y + uy * endDist;
+            return { x1:x1, y1:y1, x2:x2, y2:y2, px:px, py:py, onLeft: px < c1x, c1x:c1x, c1y:c1y };
+        }
+        function beginPortalCirclePointer(event, lineId, side) {
+            if(event.button === 1 && event.altKey) { window.cycleConnectorStyle(event, lineId); return; }
+            if(event.button !== 0) return;
+            event.preventDefault(); event.stopPropagation(); closePortalContextMenu();
+            let line = document.getElementById(lineId), ep = document.getElementById('pep_' + lineId + '_' + side);
+            if(!line || !ep || editingConnectorRouteLabel) return;
+            let geom = portalGeometryForSide(line, side); if(!geom) return;
+            let startX = event.clientX, startY = event.clientY, startPx = geom.px, startPy = geom.py, moved = false, raf = null, latest = null;
+            function applyDrag() {
+                raf = null; if(!latest) return;
+                let nx = startPx + (latest.clientX - startX) / zoom, ny = startPy + (latest.clientY - startY) / zoom;
+                if(snapGrid) { nx = Math.round(nx / 40) * 40; ny = Math.round(ny / 40) * 40; }
+                let node = endpointNodeForRouteLabel(line, side); if(!node) return;
+                let b1 = nodeCanvasBounds(node), c1x = (b1.left + b1.right) / 2, c1y = (b1.top + b1.bottom) / 2;
+                let offsets = connectorPortalOffsets(line); offsets[side] = { dx:nx - c1x, dy:ny - c1y }; setConnectorPortalOffsets(line, offsets);
+                renderPortalForLine(line); renderConnectorRouteLabels();
+            }
+            function move(me) {
+                if(!moved && Math.hypot(me.clientX - startX, me.clientY - startY) > 4) { moved = true; ep.classList.add('dragging'); }
+                if(!moved) return;
+                latest = { clientX:me.clientX, clientY:me.clientY };
+                if(raf === null) raf = requestAnimationFrame(applyDrag);
+            }
+            function up() {
+                document.removeEventListener('mousemove', move); document.removeEventListener('mouseup', up);
+                if(raf !== null) { cancelAnimationFrame(raf); raf = null; applyDrag(); }
+                ep.classList.remove('dragging');
+                if(moved) window.doSaveState();
+                else jumpToConnectorRouteTarget(lineId, side);
+            }
+            document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+        }
+        function renderPortalForLine(line, boundsCache) {
+            if(!line || !document.getElementById(line.id)) { if(line) removePortalForLine(line.id); return; }
+            let arrow = normalizeConnectorArrow(line.dataset.arrow);
+            ensureConnectorMarkers();
+            ['n1','n2'].forEach(side => {
+                let geom = portalGeometryForSide(line, side, boundsCache), target = connectorRouteTarget(line, side), owner = endpointNodeForRouteLabel(line, side);
+                if(!geom || !target || !owner) return;
+                let stubId = 'pstub_' + line.id + '_' + side, hitId = 'phit_' + line.id + '_' + side, epId = 'pep_' + line.id + '_' + side;
+                let stub = document.getElementById(stubId);
+                if(!stub) { stub = document.createElementNS('http://www.w3.org/2000/svg', 'line'); stub.id = stubId; stub.classList.add('portal-stub-line'); stub.dataset.portalLineId = line.id; stub.dataset.portalSide = side; stub.setAttribute('stroke', 'var(--bc)'); stub.setAttribute('stroke-width', '3'); s.appendChild(stub); }
+                stub.setAttribute('x1', geom.x1); stub.setAttribute('y1', geom.y1); stub.setAttribute('x2', geom.x2); stub.setAttribute('y2', geom.y2);
+                stub.removeAttribute('marker-end');
+                if((side === 'n1' && (arrow === 'forward' || arrow === 'both')) || (side === 'n2' && (arrow === 'reverse' || arrow === 'both'))) stub.setAttribute('marker-end', 'url(#connector-arrowhead)');
+
+                let hit = document.getElementById(hitId);
+                if(!hit) { hit = document.createElementNS('http://www.w3.org/2000/svg', 'line'); hit.id = hitId; hit.classList.add('portal-stub-hit'); hit.dataset.portalLineId = line.id; hit.dataset.portalSide = side; hit.setAttribute('stroke', 'rgba(0,0,0,0.001)'); hit.setAttribute('stroke-width', '20'); hit.setAttribute('vector-effect', 'non-scaling-stroke'); hit.style.pointerEvents = 'stroke'; s.appendChild(hit); }
+                hit.setAttribute('x1', geom.x1); hit.setAttribute('y1', geom.y1); hit.setAttribute('x2', geom.x2); hit.setAttribute('y2', geom.y2);
+                hit.onmousedown = event => { if(event.button === 1 && event.altKey) { window.cycleConnectorStyle(event, line.id); return; } if(event.button === 0 && event.altKey) { window.cycleConnectorArrow(event, line.id); return; } };
+                hit.oncontextmenu = event => openPortalContextMenu(event, line.id);
+
+                let ep = document.getElementById(epId);
+                if(!ep) {
+                    ep = document.createElement('div'); ep.id = epId; ep.className = 'portal-endpoint'; ep.dataset.portalLineId = line.id; ep.dataset.portalSide = side;
+                    let circle = document.createElement('span'); circle.className = 'portal-circle';
+                    ep.appendChild(circle); b.appendChild(ep);
+                }
+                ep.style.left = geom.px + 'px'; ep.style.top = geom.py + 'px';
+                let circle = ep.querySelector('.portal-circle');
+                circle.title = 'คลิกเพื่อกระโดดไปอีกฝั่ง • ลากเพื่อย้าย • คลิกขวาเพื่อจัดการ';
+                circle.onmousedown = event => beginPortalCirclePointer(event, line.id, side);
+                circle.oncontextmenu = event => openPortalContextMenu(event, line.id);
+                ep.oncontextmenu = event => openPortalContextMenu(event, line.id);
+                ep.onmouseenter = () => { cancelConnectorNavigationHide(); connectorNavHoverId = owner.id; renderConnectorRouteLabels(); };
+                ep.onmouseleave = () => { scheduleConnectorNavigationHide(); };
+            });
+        }
+        function renderPortalConnectList() {
+            let input = document.getElementById('portal-connect-input'), list = document.getElementById('portal-connect-list');
+            if(!input || !list || !portalConnectSourceId) return;
+            let q = input.value.trim().toLocaleLowerCase();
+            portalConnectMatches = nodes.filter(node => node && node.isConnected && !node.classList.contains('j') && node.id !== portalConnectSourceId).map(node => {
+                let title = plainNodeTitle(node), desc = (node.querySelector('.nd')?.textContent || '').replace(/\s+/g, ' ').trim(), areaNames = areaNamesForNode(node);
+                return { id:node.id, title:title, desc:desc, areaText:areaNames.join(', ') };
+            }).filter(item => !q || item.title.toLocaleLowerCase().includes(q) || item.desc.toLocaleLowerCase().includes(q) || item.areaText.toLocaleLowerCase().includes(q)).slice(0, 40);
+            if(portalConnectActiveIndex >= portalConnectMatches.length) portalConnectActiveIndex = Math.max(0, portalConnectMatches.length - 1);
+            list.innerHTML = '';
+            if(!portalConnectMatches.length) {
+                let empty = document.createElement('div'); empty.style.cssText = 'padding:12px;text-align:center;opacity:.65;font-size:13px;'; empty.textContent = 'ไม่พบ Node ที่ตรงกับคำค้นหา'; list.appendChild(empty); return;
+            }
+            portalConnectMatches.forEach((item, idx) => {
+                let btn = document.createElement('button'); btn.type = 'button'; btn.className = 'portal-connect-item' + (idx === portalConnectActiveIndex ? ' active' : '');
+                let left = document.createElement('span'); left.textContent = item.title; left.style.overflow = 'hidden'; left.style.textOverflow = 'ellipsis'; left.style.whiteSpace = 'nowrap';
+                let right = document.createElement('span'); right.className = 'portal-connect-area'; right.textContent = item.areaText || '';
+                btn.append(left, right);
+                btn.onmouseenter = () => { portalConnectActiveIndex = idx; list.querySelectorAll('.portal-connect-item').forEach((el, i) => el.classList.toggle('active', i === idx)); };
+                btn.onclick = () => window.confirmPortalConnect(item.id);
+                list.appendChild(btn);
+            });
+        }
+        window.openPortalConnect = function(sourceId) {
+            let id = sourceId;
+            if(!id) {
+                let selNodes = selectedIds('node').map(nid => document.getElementById(nid)).filter(n => n && !n.classList.contains('j'));
+                if(selNodes.length !== 1) { window.showToast('ℹ️ โปรดเลือก Node ต้นทาง 1 กล่องก่อนกด Alt+C'); return false; }
+                id = selNodes[0].id;
+            }
+            let src = document.getElementById(id); if(!src || src.classList.contains('j')) return false;
+            closePortalContextMenu();
+            portalConnectSourceId = id; portalConnectActiveIndex = 0;
+            let ui = document.getElementById('portal-connect-ui'), title = document.getElementById('portal-connect-title'), input = document.getElementById('portal-connect-input');
+            if(title) title.textContent = '🌀 เชื่อมประตูมิติจาก: ' + plainNodeTitle(src, 32);
+            if(input) input.value = '';
+            if(ui) ui.style.display = 'flex';
+            renderPortalConnectList();
+            if(input) { input.focus(); input.select(); }
+            return true;
+        };
+        window.closePortalConnect = function() {
+            portalConnectSourceId = null; portalConnectMatches = []; portalConnectActiveIndex = 0;
+            let ui = document.getElementById('portal-connect-ui'); if(ui) ui.style.display = 'none';
+        };
+        window.confirmPortalConnect = function(targetId) {
+            let sourceId = portalConnectSourceId; window.closePortalConnect();
+            if(!sourceId || !targetId || sourceId === targetId) return null;
+            let src = document.getElementById(sourceId), dst = document.getElementById(targetId); if(!src || !dst) return null;
+            let existing = document.querySelector('line[data-n1="' + sourceId + '"][data-n2="' + targetId + '"], line[data-n2="' + sourceId + '"][data-n1="' + targetId + '"]');
+            if(existing) {
+                existing.dataset.style = 'portal'; updateLine(existing); window.doSaveState();
+                window.showToast('🌀 แปลงเส้นเชื่อมเดิมเป็นประตูมิติไปยัง "' + plainNodeTitle(dst, 24) + '" แล้ว');
+                return existing;
+            }
+            let line = window.createLine(sourceId, targetId, { style:'portal' });
+            window.doSaveState();
+            window.showToast('🌀 สร้างประตูมิติเชื่อมไปยัง "' + plainNodeTitle(dst, 24) + '" แล้ว');
+            return line;
+        };
+        document.getElementById('portal-connect-input').addEventListener('input', () => { portalConnectActiveIndex = 0; renderPortalConnectList(); });
+        document.getElementById('portal-connect-input').addEventListener('keydown', e => {
+            if(e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); window.closePortalConnect(); return; }
+            if(e.key === 'ArrowDown') { e.preventDefault(); if(portalConnectMatches.length) { portalConnectActiveIndex = (portalConnectActiveIndex + 1) % portalConnectMatches.length; renderPortalConnectList(); } return; }
+            if(e.key === 'ArrowUp') { e.preventDefault(); if(portalConnectMatches.length) { portalConnectActiveIndex = (portalConnectActiveIndex - 1 + portalConnectMatches.length) % portalConnectMatches.length; renderPortalConnectList(); } return; }
+            if(e.key === 'Enter') { e.preventDefault(); if(portalConnectMatches[portalConnectActiveIndex]) window.confirmPortalConnect(portalConnectMatches[portalConnectActiveIndex].id); }
+        });
         function clampConnectorRoutePosition(value, fallback) { return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : fallback; }
         function normalizeConnectorRouteLabels(value) {
             let n1 = value && value.n1 || {}, n2 = value && value.n2 || {};
@@ -2010,7 +2267,7 @@
         }
         function connectorArrowMeta(arrow) { return { none:{ icon:'—', title:'หัวลูกศร: ไม่มี — คลิกเพื่อเปลี่ยนเป็น →' }, forward:{ icon:'→', title:'หัวลูกศร: ไปข้างหน้า — คลิกเพื่อเปลี่ยนเป็น ←' }, reverse:{ icon:'←', title:'หัวลูกศร: ย้อนกลับ — คลิกเพื่อเปลี่ยนเป็น ↔' }, both:{ icon:'↔', title:'หัวลูกศร: สองหัว — คลิกเพื่อปิดหัวลูกศร' } }[normalizeConnectorArrow(arrow)]; }
         window.cycleConnectorArrow = function(e, lineId) { e.preventDefault(); e.stopPropagation(); let line = document.getElementById(lineId); if(!line) return; let modes = ['none', 'forward', 'reverse', 'both'], current = normalizeConnectorArrow(line.dataset.arrow); line.dataset.arrow = modes[(modes.indexOf(current) + 1) % modes.length]; updateLine(line); window.doSaveState(); };
-        window.cycleConnectorStyle = function(e, lineId) { e.preventDefault(); e.stopPropagation(); let line = document.getElementById(lineId); if(!line) return; let modes = ['solid', 'dotted', 'dashed'], current = normalizeConnectorStyle(line.dataset.style); line.dataset.style = modes[(modes.indexOf(current) + 1) % modes.length]; applyConnectorStyle(line); window.doSaveState(); };
+        window.cycleConnectorStyle = function(e, lineId) { e.preventDefault(); e.stopPropagation(); let line = document.getElementById(lineId); if(!line) return; let modes = ['solid', 'dotted', 'dashed', 'portal'], current = normalizeConnectorStyle(line.dataset.style); line.dataset.style = modes[(modes.indexOf(current) + 1) % modes.length]; updateLine(line); window.doSaveState(); };
         function connectorAppearance(line) { return line ? { arrow:normalizeConnectorArrow(line.dataset.arrow), style:normalizeConnectorStyle(line.dataset.style), routeLabels:connectorRouteLabels(line) } : { arrow:'none', style:'solid', routeLabels:normalizeConnectorRouteLabels() }; }
         window.createLine = function(id1, id2, appearance) { let look = appearance || {}; return createConnectorFromState({ id:'l_' + id1 + '_' + id2 + '_' + Date.now(), n1:id1, n2:id2, arrow:normalizeConnectorArrow(look.arrow), style:normalizeConnectorStyle(look.style), routeLabels:look.routeLabels || null }, true); };
         window.startLineDrag = function(e, pid, dir) { e.stopPropagation(); let startX = e.clientX; let startY = e.clientY; let pNode = document.getElementById(pid); if(!pNode) return; let x1 = pNode.offsetLeft + pNode.offsetWidth / 2; let y1 = pNode.offsetTop + pNode.offsetHeight / 2; let tl = document.createElementNS('http://www.w3.org/2000/svg', 'line'); tl.setAttribute('stroke', 'var(--bc)'); tl.setAttribute('stroke-width', '3'); tl.setAttribute('stroke-dasharray', '5,5'); tl.style.pointerEvents = 'none'; tl.setAttribute('x1', x1); tl.setAttribute('y1', y1); tl.setAttribute('x2', x1); tl.setAttribute('y2', y1); s.appendChild(tl); let moved = false; s.style.pointerEvents = 'auto'; document.body.style.userSelect = 'none'; let allLines = s.querySelectorAll('line[data-n1][data-n2]'); allLines.forEach(l => { if(l !== tl) { l.style.pointerEvents = 'auto'; l.style.strokeWidth = '20'; } }); function mm(me) { if(Math.abs(me.clientX - startX) > 5 || Math.abs(me.clientY - startY) > 5) moved = true; tl.setAttribute('x2', (me.clientX - cx) / zoom); tl.setAttribute('y2', (me.clientY - cy) / zoom); } function mu(me) { document.removeEventListener('mousemove', mm); document.removeEventListener('mouseup', mu); tl.remove(); s.style.pointerEvents = 'none'; document.body.style.userSelect = ''; allLines.forEach(l => { l.style.pointerEvents = 'none'; l.style.strokeWidth = '3'; }); let targetNode = me.target.closest('.n'); let targetLine = me.target.closest('line'); if(targetLine === tl) targetLine = null; let targetMb = me.target.closest('.mb'); if(targetMb) { let mbLine = document.getElementById(targetMb.id.replace(/^mb_/, '')); if(mbLine) { targetLine = mbLine; targetNode = null; } } if(targetNode && targetNode.id !== pid) { let existing = document.querySelector('line[data-n1="' + pid + '"][data-n2="' + targetNode.id + '"], line[data-n2="' + pid + '"][data-n1="' + targetNode.id + '"]'); if(!existing) { window.createLine(pid, targetNode.id); window.doSaveState(); } } else if(targetLine && targetLine.id.startsWith('l_') && targetLine.dataset.n1 !== pid && targetLine.dataset.n2 !== pid) { let tn1 = targetLine.dataset.n1, tn2 = targetLine.dataset.n2; let tmx = (parseFloat(targetLine.getAttribute('x1')) + parseFloat(targetLine.getAttribute('x2'))) / 2; let tmy = (parseFloat(targetLine.getAttribute('y1')) + parseFloat(targetLine.getAttribute('y2'))) / 2; let tmb = document.getElementById('mb_' + targetLine.id); targetLine.remove(); if(tmb) tmb.remove(); let j = addNode(tmx - 8, tmy - 8, null, 'j'); window.createLine(tn1, j.id); window.createLine(j.id, tn2); window.createLine(pid, j.id); window.doSaveState(); } else if(moved) { let nx = (me.clientX - cx) / zoom; let ny = (me.clientY - cy) / zoom; addNode(nx - 50, ny - 30, pid); window.doSaveState(); } else { window.addLink(pid, dir); } } document.addEventListener('mousemove', mm); document.addEventListener('mouseup', mu); };
@@ -2063,9 +2320,28 @@
             hit.onmousedown = event => startConnectorLineGesture(event, line);
             ['x1','y1','x2','y2'].forEach(name => hit.setAttribute(name, line.getAttribute(name)));
         }
-        function pruneConnectorHitLines() { document.querySelectorAll('.connector-hit-line').forEach(hit => { if(!document.getElementById(hit.dataset.connectorLineId)) hit.remove(); }); }
+        function pruneConnectorHitLines() {
+            document.querySelectorAll('.connector-hit-line').forEach(hit => { if(!document.getElementById(hit.dataset.connectorLineId)) hit.remove(); });
+            document.querySelectorAll('.portal-stub-line, .portal-stub-hit, .portal-endpoint').forEach(el => { let line = document.getElementById(el.dataset.portalLineId); if(!line || normalizeConnectorStyle(line.dataset.style) !== 'portal') el.remove(); });
+        }
         let updateLineWithMiddleControl = updateLine;
-        updateLine = function(line, boundsCache) { updateLineWithMiddleControl(line, boundsCache); if(document.getElementById(line.id)) ensureConnectorHitLine(line); else { let hit = document.getElementById('hit_' + line.id); if(hit) hit.remove(); } };
+        updateLine = function(line, boundsCache) {
+            updateLineWithMiddleControl(line, boundsCache);
+            if(document.getElementById(line.id)) {
+                ensureConnectorHitLine(line);
+                let isPortal = normalizeConnectorStyle(line.dataset.style) === 'portal', hit = document.getElementById('hit_' + line.id), mb = document.getElementById('mb_' + line.id);
+                if(isPortal) {
+                    line.style.display = 'none'; if(hit) hit.style.display = 'none'; if(mb) mb.style.display = 'none';
+                    renderPortalForLine(line, boundsCache);
+                } else {
+                    line.style.display = ''; if(hit) hit.style.display = ''; if(mb) mb.style.display = '';
+                    removePortalForLine(line.id);
+                }
+            } else {
+                removePortalForLine(line.id);
+                let hit = document.getElementById('hit_' + line.id); if(hit) hit.remove();
+            }
+        };
         function updateLinesBatched(lineCollection) {
             let list = Array.from(lineCollection || []); if(!list.length) return;
             let boundsCache = new Map();
@@ -2154,14 +2430,15 @@
         };
 
         window.addEventListener('wheel', function(e) {
-            if(e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#zoom-status')) return;
+            if(e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#portal-connect-ui') || e.target.closest('#portal-context-menu') || e.target.closest('#zoom-status')) return;
             e.preventDefault();
             let xs = (e.clientX - cx) / zoom, ys = (e.clientY - cy) / zoom;
             zoom += e.deltaY * -0.001; zoom = Math.min(Math.max(0.1, zoom), 3); cx = e.clientX - xs * zoom; cy = e.clientY - ys * zoom; updateTransform(); clearFitRestore();
         }, {passive: false});
 
         window.addEventListener('mousedown', function(e) {
-            if(e.target.tagName === 'BUTTON' || e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('.mb') || e.target.closest('.connector-route-label') || e.target.closest('.junction-mini-tools')) return;
+            if(!e.target.closest('#portal-context-menu')) closePortalContextMenu();
+            if(e.target.tagName === 'BUTTON' || e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#portal-connect-ui') || e.target.closest('#portal-context-menu') || e.target.closest('.mb') || e.target.closest('.connector-route-label') || e.target.closest('.portal-endpoint') || e.target.closest('.junction-mini-tools')) return;
             if(e.target.closest('#float-ui-btn')) return;
 
             if(e.button === 1 || e.button === 2) { isPan = true; px = e.clientX; py = e.clientY; }
@@ -2174,7 +2451,7 @@
             }
         });
 
-        window.addEventListener('contextmenu', function(e) { if(!e.target.closest('.n') && !e.target.closest('.mb') && !e.target.closest('.connector-route-label') && !e.target.closest('.junction-mini-tools')) e.preventDefault(); });
+        window.addEventListener('contextmenu', function(e) { if(!e.target.closest('.n') && !e.target.closest('.mb') && !e.target.closest('.connector-route-label') && !e.target.closest('.portal-endpoint') && !e.target.closest('.junction-mini-tools')) e.preventDefault(); });
 
         window.addEventListener('mousemove', function(e) {
             if(e.target && e.target.nodeType === 1 && (e.target === b || b.contains(e.target)) && !e.target.closest('.sys-ui, #find-ui, #cropUI, #node-note-ui, #about-ui, #image-detail-ui, #float-ui-btn, #about-btn, #zoom-status')) lastCanvasPointer = { x: e.clientX, y: e.clientY };
@@ -2199,7 +2476,7 @@
         });
 
         window.addEventListener('dblclick', function(e) {
-            if(e.target.tagName === 'BUTTON' || e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('.mb') || e.target.closest('.connector-route-label') || e.target.closest('.junction-mini-tools') || e.target.closest('#about-btn')) return;
+            if(e.target.tagName === 'BUTTON' || e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#portal-connect-ui') || e.target.closest('#portal-context-menu') || e.target.closest('.mb') || e.target.closest('.connector-route-label') || e.target.closest('.portal-endpoint') || e.target.closest('.junction-mini-tools') || e.target.closest('#about-btn')) return;
             if(areaEditMode || e.target.closest('.n') || e.target.closest('.img-float') || e.target.closest('.annotation-text')) return;
             let nx = (e.clientX - cx) / zoom, ny = (e.clientY - cy) / zoom; addNode(nx, ny, null); window.doSaveState();
         });
@@ -2292,6 +2569,9 @@
         }
 
         window.addEventListener('keydown', function(e) {
+            if(e.key === 'Escape' && document.getElementById('portal-context-menu').style.display !== 'none') { e.preventDefault(); closePortalContextMenu(); return; }
+            if(e.key === 'Escape' && document.getElementById('portal-connect-ui').style.display !== 'none') { e.preventDefault(); window.closePortalConnect(); return; }
+            if(document.getElementById('portal-connect-ui').style.display !== 'none') return;
             if(e.key === 'Escape' && document.getElementById('about-ui').style.display !== 'none') { e.preventDefault(); window.closeAbout(); return; }
             if(e.key === 'Escape' && document.getElementById('image-detail-ui').classList.contains('open')) { e.preventDefault(); window.closeImageDetail(); return; }
             if(e.key === 'Escape' && (nodeNoteId || areaNoteId)) { e.preventDefault(); window.closeNodeNote(); return; }
@@ -2313,6 +2593,8 @@
                 let directional = { Semicolon:'up', Comma:'left', Period:'down', Slash:'right' };
                 if(directional[c]) { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.selectFromPointerDirection(directional[c], e.shiftKey); return; }
                 if(c === 'Quote') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.cycleBorderColor1516(); return; }
+                if(c === 'KeyC') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.openPortalConnect(); return; }
+                if(c === 'Backspace') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.jumpBackView(); return; }
                 if(c === 'KeyS') { e.preventDefault(); window.saveFileHTML(); }
                 if(c === 'KeyB') { e.preventDefault(); window.copyBookmark(); }
                 if(c === 'KeyR') { e.preventDefault(); window.toggleFitView(); }

@@ -670,3 +670,70 @@ generated page and saved standalone HTML therefore stay self-contained.
   only affected rendered timing status `PARTIAL`).
 - Next planned micro-releases: **V4.04 Portal Link (ประตูมิติ + Connect by
   Search)** and **V4.05 True Insert Space**.
+
+## V4.04 Portal Link, Connect by Search, and Jump Back (Automated Verified; Ready for Final Home Check)
+
+- Added a fourth connector style `portal` (`solid → dotted → dashed → portal`
+  via `Alt` + middle-click on a connector or portal stub/circle).
+- A Portal Link hides the long cross-canvas SVG line and renders a minimal short
+  stub line ending in a bare 20 px hollow circle (`○`) at both endpoint Nodes
+  (no static text clutter and no hover delete button that could interfere with
+  jumping).
+- Hovering or selecting either endpoint Node (or hovering `○`) reveals the
+  existing floating directional route label (`↖ ชื่อความสัมพันธ์` / `→ +`) on
+  the short stub, with full single-click jump, double-click edit, and drag
+  repositioning.
+- Dragging `○` repositions it freely around its Node (persisted as optional
+  Node-relative `portalOffsets: { n1, n2 }` on the connector while preserving
+  `mindmap-project formatVersion: 1`; dragging the parent Node moves its portal
+  circle with it).
+- Right-clicking `○` (or its stub) opens a minimal two-item context menu:
+  `— เปลี่ยนเป็นเส้นปกติ` (convert back to `solid`) and `× ลบประตูมิติ`
+  (delete connector from both ends), each as one Undo/Redo activity.
+- Added **`Alt+C`** Connect by Search modal (`#portal-connect-ui`) when one
+  regular Node is selected: searches all other regular Nodes by title,
+  description, or overlapping Area name, and either creates a new Portal Link or
+  converts an existing connector between the two Nodes to `portal`.
+- Added silent **`Alt+Backspace`** Jump Back navigation (`navJumpHistory`, max
+  30 views) to restore pre-jump camera positions after hopping across portals,
+  route labels, or Find results.
+- Displayed app version and Project ZIP manifest app version are `4.04`;
+  `formatVersion` remains `1`.
+- Source/generated/harness inline JavaScript parsing and `git diff --check`
+  pass. The full 15-suite localhost browser harness passed **181 / 181** checks
+  (`0 FAIL`, `0 paintFallbacks`).
+
+## Next Session Continuation Plan (For Home PC `PCRUAMJAI`)
+
+1. **Quick visual check of V4.04 on real map:** Open `tools/mindmap.html`,
+   import the latest real map (e.g. `25691020_2317_เพิ่มสตอรี่จูฬปันถกะ.zip`),
+   and confirm the refined bare-circle `○` + floating directional route label on
+   a Portal Link feels right.
+2. **Design & implement V4.05 — True Insert Space (Single-Gesture Space Insertion):**
+   - **Real-map context:** The user's Tipitaka map is structured as 7 adjacent
+     vertical era columns (7 `areas`, 6 vertical `annotations.lines` dividers,
+     7 top `annotations.texts` headers, ~182 regular Nodes + 25 junctions).
+   - **Goal:** One simple gesture/tool to insert horizontal or vertical space at
+     any split line without manually switching into Area mode:
+     - **Horizontal insert (drag right/left from split X):**
+       - Objects strictly past the split line (Nodes, images, Floating Texts,
+         Timeline Lines, and Areas whose `left >= splitX`) **shift** by `dx`.
+       - Areas **straddling** `splitX` (`x < splitX < x + w`) **stretch** their
+         width (`w += dx`) so the era column expands cleanly while keeping all
+         columns to its right aligned.
+       - Horizontal/diagonal Timeline Lines straddling `splitX` adjust the
+         endpoint(s) past `splitX`.
+     - **Vertical insert (drag down/up from split Y):**
+       - Objects past `splitY` shift by `dy`; Areas and vertical Timeline Lines
+         straddling `splitY` stretch downward cleanly (`h += dy` / endpoint
+         past `splitY` shifts by `dy`).
+     - Supports optional Grid Snap (`40 px`), live guide line preview, `Escape`
+       cancel, and **one Undo/Redo activity** across all 5 object types.
+     - Keep `formatVersion: 1` unchanged and add full automated checks to
+       `tests/mindmap-browser-harness.html`.
+3. **Later Roadmap (Saved Ideas):**
+   - **Separate Obsidian-style Force-Directed Graph View overlay** (read-only /
+     click-to-jump overview for spotting God Nodes without moving pinned Canvas
+     coordinates).
+   - Optional semantic/group counting refinements for the `📝` Note connection
+     count if needed later.

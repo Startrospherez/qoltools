@@ -1233,6 +1233,121 @@
       assertion(report, 'V4.03 Help documents connection count inside Node Note dialog', helpText.includes('จำนวน Node ที่เชื่อมโยง') && helpText.includes('ทะลุ Junction'));
     }
 
+    async function runV404PortalLinkChecks(win, report) {
+      progress('15/15 ทดสอบ V4.04: Portal Link (ประตูมิติ, Alt+C ค้นเชื่อม, ลากวงกลม, คลิกขวา, Alt+Backspace ย้อนกลับ)');
+      const setup = win.eval(`(() => {
+        const src = document.getElementById('n0'), dst = document.getElementById('n900');
+        clearSel(); replaceSelection('node', src.id);
+        return { srcId: src.id, dstId: dst.id, dstTitle: plainNodeTitle(dst), stepBefore: curStep };
+      })()`);
+
+      // 1. Alt+C opens Connect by Search, searches target, creates portal link
+      win.openPortalConnect();
+      const connectOpen = win.eval(`(() => {
+        const ui = document.getElementById('portal-connect-ui');
+        const input = document.getElementById('portal-connect-input');
+        input.value = ${JSON.stringify(setup.dstTitle)};
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        return { open: getComputedStyle(ui).display !== 'none', matches: portalConnectMatches.map(m => m.id) };
+      })()`);
+      assertion(report, 'Alt+C Connect by Search finds distant target Node', connectOpen.open && connectOpen.matches.includes(setup.dstId), JSON.stringify(connectOpen));
+
+      const created = win.eval(`(() => {
+        const line = window.confirmPortalConnect(${JSON.stringify(setup.dstId)});
+        if(!line) return null;
+        const ep1 = document.getElementById('pep_' + line.id + '_n1'), ep2 = document.getElementById('pep_' + line.id + '_n2');
+        const stub1 = document.getElementById('pstub_' + line.id + '_n1'), stub2 = document.getElementById('pstub_' + line.id + '_n2');
+        connectorNavHoverId = ${JSON.stringify(setup.srcId)}; renderConnectorRouteLabels();
+        const routeLabels = Array.from(document.querySelectorAll('.connector-route-label'));
+        const hasDirectionalArrow = routeLabels.some(el => Boolean(el.querySelector('.connector-route-arrow')?.textContent.trim()));
+        return {
+          lineId: line.id,
+          style: line.dataset.style,
+          lineHidden: line.style.display === 'none',
+          hasBothPortals: Boolean(ep1 && ep2 && stub1 && stub2),
+          bareCircleText: ep1 ? ep1.textContent.trim() : 'missing',
+          hasFloatingRouteLabel: routeLabels.length > 0 && hasDirectionalArrow,
+          noHoverDelete: !ep1.querySelector('.dx') && !ep1.querySelector('button'),
+          stepAfter: curStep
+        };
+      })()`);
+      assertion(report, 'Portal Link hides cross-canvas line, renders bare minimal circles, and shows floating directional route label on hover/select',
+        created && created.style === 'portal' && created.lineHidden && created.hasBothPortals &&
+        created.bareCircleText === '' && created.hasFloatingRouteLabel && created.noHoverDelete && created.stepAfter === setup.stepBefore + 1,
+        JSON.stringify(created));
+
+      // 2. Clicking portal circle jumps to distant target & Alt+Backspace jumps back
+      const viewBeforeJump = win.eval(`({ cx, cy, zoom })`);
+      win.eval(`(() => {
+        const circle = document.querySelector('#pep_${created.lineId}_n1 .portal-circle');
+        circle.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: 100, clientY: 100 }));
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0, clientX: 100, clientY: 100 }));
+      })()`);
+      const viewAfterJump = win.eval(`({ cx, cy, zoom, historyLen: navJumpHistory.length })`);
+      assertion(report, 'clicking portal circle jumps camera to distant target Node',
+        Math.hypot(viewAfterJump.cx - viewBeforeJump.cx, viewAfterJump.cy - viewBeforeJump.cy) > 100 && viewAfterJump.historyLen >= 1,
+        JSON.stringify({ viewBeforeJump, viewAfterJump }));
+
+      win.jumpBackView();
+      const viewAfterBack = win.eval(`({ cx, cy, zoom })`);
+      assertion(report, 'Alt+Backspace jumpBackView restores exact pre-jump camera position',
+        Math.abs(viewAfterBack.cx - viewBeforeJump.cx) < 1 && Math.abs(viewAfterBack.cy - viewBeforeJump.cy) < 1,
+        JSON.stringify({ viewBeforeJump, viewAfterBack }));
+
+      // 3. Dragging portal circle updates portalOffsets in one Undo activity
+      const dragRes = win.eval(`(() => {
+        const ep = document.getElementById('pep_' + ${JSON.stringify(created.lineId)} + '_n1');
+        const circle = ep.querySelector('.portal-circle');
+        const beforeLeft = parseFloat(ep.style.left), beforeTop = parseFloat(ep.style.top), stepBefore = curStep;
+        circle.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: 200, clientY: 200 }));
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, button: 0, clientX: 240, clientY: 230 }));
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0, clientX: 240, clientY: 230 }));
+        const line = document.getElementById(${JSON.stringify(created.lineId)});
+        return {
+          moved: Math.hypot(parseFloat(ep.style.left) - beforeLeft, parseFloat(ep.style.top) - beforeTop) > 10,
+          offsets: connectorPortalOffsets(line),
+          stepAfter: curStep,
+          stepBefore
+        };
+      })()`);
+      assertion(report, 'dragging portal circle repositions it relative to Node and persists portalOffsets',
+        dragRes.moved && Boolean(dragRes.offsets.n1) && dragRes.stepAfter === dragRes.stepBefore + 1,
+        JSON.stringify(dragRes));
+
+      // 4. Right-click context menu converts back to normal line and deletes cleanly with Undo
+      const convertRes = win.eval(`(() => {
+        const circle = document.querySelector('#pep_' + ${JSON.stringify(created.lineId)} + '_n1 .portal-circle');
+        circle.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 150, clientY: 150 }));
+        const menuOpen = getComputedStyle(document.getElementById('portal-context-menu')).display !== 'none';
+        window.portalMenuConvertNormal();
+        const line = document.getElementById(${JSON.stringify(created.lineId)});
+        return { menuOpen, style: line.dataset.style, lineVisible: line.style.display === '', epGone: !document.getElementById('pep_' + line.id + '_n1') };
+      })()`);
+      assertion(report, 'portal right-click menu converts Portal Link back to normal connector',
+        convertRes.menuOpen && convertRes.style === 'solid' && convertRes.lineVisible && convertRes.epGone,
+        JSON.stringify(convertRes));
+
+      // Undo convert -> portal returns; then delete via menu -> removed; Undo -> returns; Undo back to clean fixture
+      await measured(win, () => win.doUndo());
+      const afterUndoConvert = win.eval(`({ style: document.getElementById(${JSON.stringify(created.lineId)}).dataset.style, epBack: Boolean(document.getElementById('pep_' + ${JSON.stringify(created.lineId)} + '_n1')) })`);
+      assertion(report, 'Undo restores Portal Link after converting to normal', afterUndoConvert.style === 'portal' && afterUndoConvert.epBack, JSON.stringify(afterUndoConvert));
+
+      const deleteRes = win.eval(`(() => {
+        const circle = document.querySelector('#pep_' + ${JSON.stringify(created.lineId)} + '_n1 .portal-circle');
+        circle.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 150, clientY: 150 }));
+        window.portalMenuDelete();
+        return { lineGone: !document.getElementById(${JSON.stringify(created.lineId)}), epGone: !document.getElementById('pep_' + ${JSON.stringify(created.lineId)} + '_n1') };
+      })()`);
+      assertion(report, 'portal right-click menu deletes Portal Link from both endpoints', deleteRes.lineGone && deleteRes.epGone, JSON.stringify(deleteRes));
+
+      // Clean up back to pre-V4.04 state
+      await measured(win, () => win.doUndo()); // undo delete
+      await measured(win, () => win.doUndo()); // undo drag
+      await measured(win, () => win.doUndo()); // undo create
+      const helpText = win.document.querySelector('#about-ui .about-card').textContent;
+      assertion(report, 'V4.04 Help documents Portal Link, Alt+C, and Alt+Backspace', helpText.includes('ประตูมิติ') && helpText.includes('Alt + C') && helpText.includes('Backspace'));
+    }
+
     async function runBenchmark() {
       let report;
       try {
@@ -1271,6 +1386,7 @@
         await runV401GroupGeometryChecks(win, report);
         await runV402MetadataAndContextChecks(win, report);
         await runV403NoteConnectionCountChecks(win, report);
+        await runV404PortalLinkChecks(win, report);
         report.paintFallbacks = paintFallbackCount;
         report.throttledPaints = throttledPaintCount;
         report.overall = paintFallbackCount > 0 || throttledPaintCount > 0 ? 'PARTIAL' : 'PASS';
