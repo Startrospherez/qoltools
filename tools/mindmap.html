@@ -2,7 +2,7 @@
 <html lang="th"><head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MindMap V4.06</title>
+<title>MindMap V4.07</title>
     <style>
         :root {
             /* สีที่ลงบน Board ต้องคงตระกูลเดิม แม้สลับปุ่ม 🎨 ภายหลัง */
@@ -111,6 +111,21 @@
         .annotation-area-delete { position:absolute; left:0; top:0; width:22px; height:22px; padding:0; border:0; border-radius:50%; background:rgb(255,77,77); color:#fff; font:bold 15px/20px sans-serif; transform:translate(-115%,-115%); cursor:pointer; pointer-events:auto; }
         #area-mode-btn.active { background:var(--c4); box-shadow:inset 0 0 0 2px rgba(0,0,0,.18); }
         #insert-space-btn.active { background:var(--c9); color:#fff; box-shadow:inset 0 0 0 2px rgba(0,0,0,.18); }
+        #focus-mode-btn.active { background:var(--c9); color:#fff; box-shadow:inset 0 0 0 2px rgba(0,0,0,.18); }
+        #focus-mode-bar { position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:1001; display:none; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; background:color-mix(in srgb, var(--tb) 92%, transparent); backdrop-filter:blur(8px); border:1px solid var(--bc); color:var(--fg); box-shadow:0 4px 16px rgba(0,0,0,.22); font-size:13px; white-space:nowrap; }
+        #focus-mode-bar button { padding:2px 9px; height:24px; border-radius:999px; font-size:12px; border:1px solid var(--bc); background:var(--bg); color:var(--fg); }
+        #focus-mode-bar button.active { background:var(--c9); color:#fff; border-color:var(--c9); font-weight:700; }
+        #focus-mode-bar .focus-close { background:transparent; border:1px solid var(--bc); }
+        #focus-mode-bar .focus-close:hover { background:rgba(244,67,54,.14); color:rgb(220,50,50); border-color:rgba(244,67,54,.45); }
+        #b.focus-mode .n:not(.focus-lit) { opacity:.14; transition:opacity .18s; }
+        #b.focus-mode .n.focus-lit { opacity:1; transition:opacity .18s; }
+        #b.focus-mode .n.focus-anchor { box-shadow:0 0 0 3px color-mix(in srgb, var(--c9) 45%, transparent), 0 4px 12px rgba(0,0,0,.18); }
+        #b.focus-mode line[data-n1][data-n2]:not(.focus-lit) { opacity:.1; }
+        #b.focus-mode line[data-n1][data-n2].focus-lit { opacity:1; stroke-width:4; }
+        #b.focus-mode .portal-stub-line:not(.focus-lit), #b.focus-mode .portal-endpoint:not(.focus-lit) { opacity:.12; }
+        #b.focus-mode .portal-stub-line.focus-lit, #b.focus-mode .portal-endpoint.focus-lit { opacity:1; }
+        #b.focus-mode .img-float, #b.focus-mode .annotation-text, #b.focus-mode .annotation-line { opacity:.16; }
+        #b.focus-mode .annotation-area-label { opacity:.48; }
         #insert-space-layer { position:absolute; inset:0; z-index:50; display:none; pointer-events:none; cursor:crosshair; }
         #insert-space-layer.active { display:block; pointer-events:auto; }
         #insert-space-layer.dragging-x { cursor:ew-resize; }
@@ -320,7 +335,7 @@
     </div>
     <div id="about-ui" role="dialog" aria-modal="true" aria-labelledby="about-title" onclick="if(event.target===this)window.closeAbout()">
         <div class="about-card">
-            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.06</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.07</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
             <details>
     <summary>🌿 แนะนำเบื้องต้น</summary>
     <p>MindMap ใช้จัดความคิดให้เห็นความสัมพันธ์ของหัวข้อ เส้นทาง เนื้อหา ภาพ และข้อมูลประกอบในกระดานเดียว เหมาะทั้งงานเล็กและแผนผังระยะยาว</p>
@@ -346,6 +361,7 @@
         <li>เลือกหลายวัตถุแล้วใช้ T/C/B-Align, L/C/R-Align และ Dist; การลาก ลบ จัดแนว และปรับขนาดแบบกลุ่มย้อนกลับได้ด้วย Undo ครั้งเดียวต่อกิจกรรม</li>
         <li>กด <kbd>Alt</kbd> ค้างแล้วลากเพื่อทำสำเนาวัตถุหรือชุดที่เลือก และวางสำเนาตรงตำแหน่งปล่อยเมาส์</li>
         <li><b>Theme</b> วน Sepia → Dark → Sepia with Dark Canvas; <b>🎨</b> เลือกตระกูลสีสำหรับการลงสีครั้งถัดไป โดยสีที่ลงไว้แล้วไม่เปลี่ยนตาม</li>
+        <li><b>🔦 Focus (โหมดโฟกัส):</b> เลือก Node แล้วกดปุ่มหรือ <kbd>Alt</kbd> + <kbd>Q</kbd> เพื่อหรี่กล่องและเส้นอื่นรอบข้าง เหลือชัดเฉพาะสายที่เชื่อมโยง (เลือกได้ <b>1 ขั้น</b> / <b>2 ขั้น</b> / <b>ทั้งสาย</b> และคลิก Node อื่นเพื่อย้ายจุดโฟกัสได้ทันที กด <kbd>Esc</kbd> เพื่อออก)</li>
         <li>กด <kbd>Alt</kbd> + <kbd>R</kbd> เพื่อ Fit graph; กดซ้ำเพื่อกลับมุมมองเดิม หรือกลับระดับ Zoom เดิม ณ ตำแหน่งเมาส์หลังเลื่อนกระดาน</li>
     </ul>
 </details>
@@ -372,13 +388,14 @@
         <li><kbd>Alt</kbd> + คลิกซ้ายเส้น — วนหัวลูกศร; <kbd>Alt</kbd> + เมาส์กลางบนเส้น — วนรูปแบบเส้น (รวมประตูมิติ)</li>
         <li><kbd>Alt</kbd> + <kbd>C</kbd> — สร้างประตูมิติด้วยการค้นชื่อ Node ปลายทาง; <kbd>Alt</kbd> + <kbd>Backspace</kbd> — ย้อนกลับตำแหน่งก่อนวาร์ป</li>
         <li><kbd>Alt</kbd> + <kbd>X</kbd> — เปิด/ปิดโหมด <b>↔️ แหวกพื้นที่</b> (ชี้รอยต่อ Area + ลาก=เปิดช่องว่าง, <kbd>Shift</kbd> + ลาก=แทรก Area ใหม่พร้อมเส้นแบ่ง)</li>
+        <li><kbd>Alt</kbd> + <kbd>Q</kbd> — เปิด/ปิด <b>🔦 โหมดโฟกัส (Spotlight)</b> แสดงเฉพาะสายเชื่อมโยงของ Node ที่เลือก</li>
         <li><kbd>Alt</kbd> + <kbd>S</kbd> — <b>💾 HTML</b>; <kbd>Alt</kbd> + <kbd>B</kbd> — คัดลอก Bookmark; <kbd>Alt</kbd> + <kbd>R</kbd> — Fit/กลับมุมมอง</li>
         <li><kbd>Alt</kbd> + <kbd>Z</kbd> — <b>↩️ Undo</b>; <kbd>Alt</kbd> + <kbd>Y</kbd> — <b>↪️ Redo</b></li>
         <li><kbd>Alt</kbd> + <kbd>U</kbd>/<kbd>J</kbd>/<kbd>M</kbd> — T/C/B-Align; <kbd>Alt</kbd> + <kbd>I</kbd>/<kbd>O</kbd>/<kbd>P</kbd> — L/C/R-Align</li>
         <li><kbd>Alt</kbd> + <kbd>K</kbd>/<kbd>L</kbd> — กระจายแนวนอน/แนวตั้ง</li>
         <li><kbd>Alt</kbd> + <kbd>;</kbd>/<kbd>,</kbd>/<kbd>.</kbd>/<kbd>/</kbd> — เลือกด้านบน/ซ้าย/ล่าง/ขวาจากเมาส์; เพิ่ม <kbd>Shift</kbd> เพื่อรวมกับชุดเดิม</li>
         <li><kbd>Alt</kbd> + <kbd>1</kbd> ถึง <kbd>]</kbd> — เลือกสีกรอบ 1–14; <kbd>Alt</kbd> + <kbd>'</kbd> — สลับสี 15/16; <kbd>Alt</kbd> + <kbd>\</kbd> — ล้างสีกรอบ</li>
-        <li><kbd>Delete</kbd> — ลบชุดที่เลือก; <kbd>Esc</kbd> — ปิดหน้าต่าง/ออกโหมด Area หรือแหวกพื้นที่; <kbd>Tab</kbd>/<kbd>Shift</kbd> + <kbd>Tab</kbd> — สลับหัวข้อกับรายละเอียด</li>
+        <li><kbd>Delete</kbd> — ลบชุดที่เลือก; <kbd>Esc</kbd> — ปิดหน้าต่าง/ออกโหมด Area, แหวกพื้นที่ หรือโฟกัส; <kbd>Tab</kbd>/<kbd>Shift</kbd> + <kbd>Tab</kbd> — สลับหัวข้อกับรายละเอียด</li>
         <li>ใน <b>🔎 Find</b> ใช้ <kbd>Enter</kbd>/<kbd>Shift</kbd> + <kbd>Enter</kbd> เพื่อไปผลถัดไป/ก่อนหน้า</li>
     </ul>
 </details>
@@ -435,7 +452,10 @@
             <div class="flex-row" style="margin-bottom:4px; justify-content:center;">
                 <button onclick="window.cycleMindmapTheme()" title="Sepia → Dark → Sepia with Dark Canvas" style="flex:1;">Theme</button>
             </div>
-            <button onclick="window.setTheme('shader')" title="Screen Shader" style="margin-bottom:4px; width:100%;">🕶️ Shader</button>
+            <div class="flex-row" style="margin-bottom:4px; justify-content:center;">
+                <button onclick="window.setTheme('shader')" title="Screen Shader" style="flex:1;">🕶️ Shader</button>
+                <button id="focus-mode-btn" onclick="window.toggleFocusMode()" title="โหมดโฟกัส — หรี่กล่องอื่นเหลือเฉพาะสายที่เชื่อมโยง (Alt+Q)" style="flex:1;">🔦 Focus</button>
+            </div>
             <div class="flex-row" style="justify-content:center;">
                 <button onclick="window.doUndo()" title="Undo (Alt+Z)" style="flex:1;">↩️ Undo</button>
                 <button onclick="window.doRedo()" title="Redo (Alt+Y)" style="flex:1;">↪️ Redo</button>
@@ -499,6 +519,14 @@
         </div>
     </div>
 
+    <div id="focus-mode-bar" role="toolbar" aria-label="ควบคุมโหมดโฟกัส">
+        <span id="focus-mode-label" style="font-weight:700;">🔦 โหมดโฟกัส</span>
+        <button type="button" data-focus-depth="1" onclick="window.setFocusDepth(1)" title="แสดง Node ที่เชื่อมโดยตรง (1 ขั้น)">1 ขั้น</button>
+        <button type="button" data-focus-depth="2" onclick="window.setFocusDepth(2)" title="แสดง Node ที่เชื่อมภายใน 2 ขั้น">2 ขั้น</button>
+        <button type="button" data-focus-depth="all" onclick="window.setFocusDepth('all')" title="แสดงทั้งสายเชื่อมโยง">ทั้งสาย</button>
+        <button type="button" class="focus-close" onclick="window.toggleFocusMode(false)" title="ออกจากโหมดโฟกัส (Esc)">× ออก</button>
+    </div>
+
     <div id="find-ui" role="search" aria-label="ค้นหาใน Mindmap">
         <input id="find-input" type="search" placeholder="ค้นหา…" autocomplete="off" aria-label="คำค้นหา">
         <select id="find-scope" aria-label="ขอบเขตการค้นหา" title="เลือกขอบเขตการค้นหา">
@@ -532,7 +560,7 @@
         let b = document.getElementById('b'), s = document.getElementById('s'), sb = document.getElementById('selBox');
         let nid = 0, drag = null, px, py, cx = -10000, cy = -10000, zoom = 1, isPan = false, isSel = false, sx, sy, isMoved = false, nodes = [], mmHistory = [], curStep = -1, dragStartX = 0, dragStartY = 0, dragStartPos = [], dragImageStartPos = [], dragAnnotationStartPos = [], dragAnchorKind = null, dragConnectorLines = [], dragRenderFrame = null, pendingDragPointer = null, images = [];
         let imagePlacements = [], imageLayerVisible = true, activeImageDetailId = null;
-        let annotations = { lines: [], texts: [], areas: [] }, selectedAnnotationId = null, selectedAnnotationTextId = null, selectedAreaId = null, editingAnnotationTextId = null, areaEditMode = false, activeAreaGestureCancel = null, insertSpaceMode = false, activeInsertSpaceCancel = null, lastAnnotationTextClick = { id:null, at:0 }, connectorNavHoverId = null, connectorNavHideTimer = null, editingConnectorRouteLabel = null, connectorRouteClickTimer = null, portalContextTarget = null, portalConnectSourceId = null, portalConnectMatches = [], portalConnectActiveIndex = 0, editingPortalLabel = null, navJumpHistory = [];
+        let annotations = { lines: [], texts: [], areas: [] }, selectedAnnotationId = null, selectedAnnotationTextId = null, selectedAreaId = null, editingAnnotationTextId = null, areaEditMode = false, activeAreaGestureCancel = null, insertSpaceMode = false, activeInsertSpaceCancel = null, focusMode = false, focusDepth = 1, focusAnchorIds = [], lastAnnotationTextClick = { id:null, at:0 }, connectorNavHoverId = null, connectorNavHideTimer = null, editingConnectorRouteLabel = null, connectorRouteClickTimer = null, portalContextTarget = null, portalConnectSourceId = null, portalConnectMatches = [], portalConnectActiveIndex = 0, editingPortalLabel = null, navJumpHistory = [];
         const imageDomById = new Map(), imageThumbUrlByAsset = new Map(), selectedImageIds = new Set();
         let activeProjectId = 'local-' + Date.now().toString(36);
         const MM_PROJECT_FORMAT = 'mindmap-project';
@@ -572,6 +600,11 @@
             selectedImageIds.clear(); selectedIds('image').forEach(id => selectedImageIds.add(id));
             images.forEach(im => { let id = im.dataset.placementId || im.id; im.classList.toggle('sel', isSelected('image', id)); im.classList.toggle('primary-sel', !!primary && primary.kind === 'image' && primary.id === id); });
             renderAreas(); renderAnnotations(); renderAnnotationTexts(); renderConnectorRouteLabels(); renderJunctionMiniTools();
+            if(focusMode) {
+                let selNodes = selectedIds('node');
+                if(selNodes.length) focusAnchorIds = selNodes;
+                applyFocusModeVisuals();
+            }
         }
 
         // Marquee variables
@@ -998,7 +1031,121 @@
             if(e.key === 'Enter') { e.preventDefault(); window.navigateFind(e.shiftKey ? -1 : 1); }
         });
         document.getElementById('find-ui').addEventListener('keydown', function(e) { if(e.key === 'Escape') { e.preventDefault(); window.closeFind(); } });
-        window.addEventListener('resize', updateFindPosition);
+        function updateFocusBarPosition() {
+            let bar = document.getElementById('focus-mode-bar');
+            if(!bar || bar.style.display === 'none' || !bar.style.display) return;
+            let toolbar = document.getElementById('mm-ui');
+            let top = !uiHidden && toolbar.style.display !== 'none' ? toolbar.getBoundingClientRect().bottom + 10 : 12;
+            bar.style.top = Math.round(top) + 'px';
+        }
+        function collectFocusSubgraph(seedIds, depth) {
+            let validSeeds = (seedIds || []).filter(id => document.getElementById(id));
+            let litNodes = new Set(), litLines = new Set();
+            if(!validSeeds.length) return { litNodes:litNodes, litLines:litLines, regularCount:0 };
+            let adj = new Map(), allLines = Array.from(s.querySelectorAll('line[data-n1][data-n2]'));
+            allLines.forEach(line => {
+                let a = line.dataset.n1, bId = line.dataset.n2; if(!a || !bId || a === bId) return;
+                if(!adj.has(a)) adj.set(a, []); if(!adj.has(bId)) adj.set(bId, []);
+                adj.get(a).push({ line:line, to:bId }); adj.get(bId).push({ line:line, to:a });
+            });
+            let dist = new Map(), deque = [];
+            validSeeds.forEach(id => { dist.set(id, 0); deque.push(id); });
+            while(deque.length) {
+                let cur = deque.shift(), d = dist.get(cur);
+                if(depth !== 'all' && d >= depth) continue;
+                (adj.get(cur) || []).forEach(edge => {
+                    let target = document.getElementById(edge.to); if(!target) return;
+                    let stepCost = target.classList.contains('j') ? 0 : 1, nd = d + stepCost;
+                    if(depth !== 'all' && nd > depth) return;
+                    if(!dist.has(edge.to) || nd < dist.get(edge.to)) {
+                        dist.set(edge.to, nd);
+                        if(stepCost === 0) deque.unshift(edge.to); else deque.push(edge.to);
+                    }
+                });
+            }
+            dist.forEach((_, id) => litNodes.add(id));
+            let seedSet = new Set(validSeeds), pruned = true;
+            while(pruned) {
+                pruned = false;
+                for(let id of Array.from(litNodes)) {
+                    if(seedSet.has(id)) continue;
+                    let el = document.getElementById(id); if(!el || !el.classList.contains('j')) continue;
+                    let litDeg = (adj.get(id) || []).filter(edge => litNodes.has(edge.to)).length;
+                    if(litDeg < 2) { litNodes.delete(id); pruned = true; }
+                }
+            }
+            allLines.forEach(line => { if(litNodes.has(line.dataset.n1) && litNodes.has(line.dataset.n2)) litLines.add(line.id); });
+            let regularCount = 0;
+            litNodes.forEach(id => { let el = document.getElementById(id); if(el && !el.classList.contains('j')) regularCount++; });
+            return { litNodes:litNodes, litLines:litLines, regularCount:regularCount };
+        }
+        function clearFocusVisualClasses() {
+            b.classList.remove('focus-mode');
+            b.querySelectorAll('.focus-lit, .focus-anchor').forEach(el => el.classList.remove('focus-lit', 'focus-anchor'));
+        }
+        function applyFocusModeVisuals() {
+            let btn = document.getElementById('focus-mode-btn'), bar = document.getElementById('focus-mode-bar');
+            if(!focusMode) {
+                clearFocusVisualClasses();
+                if(btn) btn.classList.remove('active');
+                if(bar) bar.style.display = 'none';
+                return;
+            }
+            focusAnchorIds = focusAnchorIds.filter(id => !!document.getElementById(id));
+            if(!focusAnchorIds.length) { focusMode = false; applyFocusModeVisuals(); return; }
+            let graph = collectFocusSubgraph(focusAnchorIds, focusDepth), anchorSet = new Set(focusAnchorIds);
+            b.classList.add('focus-mode');
+            nodes.forEach(node => {
+                node.classList.toggle('focus-lit', graph.litNodes.has(node.id));
+                node.classList.toggle('focus-anchor', anchorSet.has(node.id));
+            });
+            s.querySelectorAll('line[data-n1][data-n2]').forEach(line => {
+                let lit = graph.litLines.has(line.id);
+                line.classList.toggle('focus-lit', lit);
+                if(normalizeConnectorStyle(line.dataset.style) === 'portal') {
+                    ['n1','n2'].forEach(side => {
+                        let stub = document.getElementById('pstub_' + line.id + '_' + side); if(stub) stub.classList.toggle('focus-lit', lit);
+                        let ep = document.getElementById('pep_' + line.id + '_' + side); if(ep) ep.classList.toggle('focus-lit', lit);
+                    });
+                }
+            });
+            if(btn) btn.classList.add('active');
+            if(bar) {
+                bar.style.display = 'flex';
+                let label = document.getElementById('focus-mode-label');
+                if(label) label.textContent = '🔦 โหมดโฟกัส (' + graph.regularCount + ' Node)';
+                bar.querySelectorAll('button[data-focus-depth]').forEach(button => {
+                    button.classList.toggle('active', String(focusDepth) === button.dataset.focusDepth);
+                });
+                updateFocusBarPosition();
+            }
+        }
+        window.setFocusDepth = function(depth) {
+            focusDepth = depth === 'all' ? 'all' : (Number(depth) === 2 ? 2 : 1);
+            if(focusMode) applyFocusModeVisuals();
+        };
+        window.toggleFocusMode = function(forceState) {
+            let next = typeof forceState === 'boolean' ? forceState : !focusMode;
+            if(!next) {
+                let wasOn = focusMode;
+                focusMode = false; focusAnchorIds = [];
+                applyFocusModeVisuals();
+                if(wasOn && typeof forceState !== 'boolean') window.showToast('🔦 ปิดโหมดโฟกัส');
+                return false;
+            }
+            let selNodes = selectedIds('node').filter(id => !!document.getElementById(id));
+            if(!selNodes.length && !focusAnchorIds.filter(id => !!document.getElementById(id)).length) {
+                window.showToast('ℹ️ โปรดเลือก Node อย่างน้อย 1 กล่องก่อนเปิดโหมดโฟกัส (Alt+Q)');
+                return false;
+            }
+            if(selNodes.length) focusAnchorIds = selNodes;
+            focusMode = true;
+            applyFocusModeVisuals();
+            if(typeof forceState !== 'boolean') window.showToast('🔦 เปิดโหมดโฟกัส — คลิก Node อื่นเพื่อย้ายโฟกัส หรือกด Esc เพื่อออก');
+            return true;
+        };
+
+        window.addEventListener('resize', () => { updateFindPosition(); updateFocusBarPosition(); });
 
         function setSharedControlsHidden(hidden) {
             ['hub-back-link','tool-switch-btn'].forEach(id => { let el = document.getElementById(id); if(el) el.style.display = hidden ? 'none' : ''; });
@@ -1015,7 +1162,7 @@
                 document.getElementById('mm-ui').style.display = 'flex';
                 setSharedControlsHidden(false);
             }
-            updateFindPosition();
+            updateFindPosition(); updateFocusBarPosition();
         };
 
         window.showToast = function(msg) {
@@ -1939,6 +2086,9 @@
             let clonedInsertLayer = clone.querySelector('#insert-space-layer'); if(clonedInsertLayer) clonedInsertLayer.remove();
             let clonedInsertBadge = clone.querySelector('#insert-space-badge'); if(clonedInsertBadge) clonedInsertBadge.remove();
             let clonedInsertButton = clone.querySelector('#insert-space-btn'); if(clonedInsertButton) clonedInsertButton.classList.remove('active');
+            let clonedFocusButton = clone.querySelector('#focus-mode-btn'); if(clonedFocusButton) clonedFocusButton.classList.remove('active');
+            let clonedFocusBar = clone.querySelector('#focus-mode-bar'); if(clonedFocusBar) clonedFocusBar.style.display = 'none';
+            let clonedBoardForFocus = clone.querySelector('#b'); if(clonedBoardForFocus) { clonedBoardForFocus.classList.remove('focus-mode'); clonedBoardForFocus.querySelectorAll('.focus-lit, .focus-anchor').forEach(el => el.classList.remove('focus-lit', 'focus-anchor')); }
             let clonedPortalMenu = clone.querySelector('#portal-context-menu'); if(clonedPortalMenu) clonedPortalMenu.style.display = 'none';
             let clonedPortalConnect = clone.querySelector('#portal-connect-ui'); if(clonedPortalConnect) clonedPortalConnect.style.display = 'none';
             clone.querySelectorAll('.annotation-text-content[contenteditable="true"]').forEach(content => content.contentEditable = 'false');
@@ -2074,7 +2224,7 @@
             return state;
         }
         function applyImportedState(state) {
-            clearFitRestore(); navJumpHistory = []; closePortalContextMenu(); window.closePortalConnect(); if(insertSpaceMode) window.toggleInsertSpaceMode(false);
+            clearFitRestore(); navJumpHistory = []; closePortalContextMenu(); window.closePortalConnect(); if(insertSpaceMode) window.toggleInsertSpaceMode(false); if(focusMode) window.toggleFocusMode(false);
             activeProjectId = newId('project'); revokeImageThumbUrls();
             if(state.views) {
                 if(Number.isFinite(state.views.cx)) cx = state.views.cx;
@@ -2093,7 +2243,7 @@
                 assets.push({ assetId: asset.assetId, originalPath, thumbnailPath, mimeType: asset.mimeType, thumbnailMimeType: thumb && thumb.mimeType || 'image/png', checksum: asset.checksum, originalName: asset.originalName || '' });
                 zip.file(originalPath, asset.blob); if(thumb && thumb.blob) zip.file(thumbnailPath, thumb.blob);
             }
-            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.06', createdAt: new Date().toISOString(), assets: assets };
+            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.07', createdAt: new Date().toISOString(), assets: assets };
             zip.file('manifest.json', JSON.stringify(manifest, null, 2));
             zip.file('mindmap.json', JSON.stringify(state));
             return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
@@ -2290,7 +2440,7 @@
             let annotationState = normalizedAnnotations(annotations);
             let snapshot = {nodes: state, lines: lines, images: imgState, annotations: annotationState, nid: nid};
             mmHistory.push(snapshot);
-            curStep++; window.saveBackup(); projectStore.saveGraph(snapshot).catch(err => console.warn('Image project autosave:', err)); renderConnectorRouteLabels(); renderJunctionMiniTools(); if(s.querySelector('line[data-style="portal"]')) s.querySelectorAll('line[data-style="portal"]').forEach(line => renderPortalForLine(line));
+            curStep++; window.saveBackup(); projectStore.saveGraph(snapshot).catch(err => console.warn('Image project autosave:', err)); renderConnectorRouteLabels(); renderJunctionMiniTools(); if(s.querySelector('line[data-style="portal"]')) s.querySelectorAll('line[data-style="portal"]').forEach(line => renderPortalForLine(line)); if(focusMode) applyFocusModeVisuals();
         };
         
         window.doUndo = function() { if(nodeNoteId || areaNoteId) window.closeNodeNote(); if(curStep > 0) window.loadState(curStep - 1); }; window.doRedo = function() { if(nodeNoteId || areaNoteId) window.closeNodeNote(); if(curStep < mmHistory.length - 1) window.loadState(curStep + 1); };
@@ -2369,7 +2519,7 @@
             });
             updateLinesBatched(affectedLines);
             nid = typeof state.nid === 'number' ? state.nid : 0; annotations = normalizedAnnotations(state.annotations); if(JSON.stringify(previous.images || []) !== JSON.stringify(state.images || [])) patchImagesFromState(state.images || []); curStep = step;
-            renderAreas(); renderAnnotations(); renderAnnotationTexts(); renderConnectorRouteLabels(); renderJunctionMiniTools();
+            renderAreas(); renderAnnotations(); renderAnnotationTexts(); renderConnectorRouteLabels(); renderJunctionMiniTools(); if(focusMode) applyFocusModeVisuals();
         }
         function nonGraphStateMatches(first, second) {
             return JSON.stringify((first && first.images) || []) === JSON.stringify((second && second.images) || []) && JSON.stringify(normalizedAnnotations(first && first.annotations)) === JSON.stringify(normalizedAnnotations(second && second.annotations));
@@ -2398,12 +2548,12 @@
             }
             nodes = state.nodes.map(ns => document.getElementById(ns.id));
             updateLinesBatched(affectedLines); nid = typeof state.nid === 'number' ? state.nid : 0; annotations = normalizedAnnotations(state.annotations); curStep = step;
-            renderAreas(); renderAnnotations(); renderAnnotationTexts(); renderConnectorRouteLabels(); renderJunctionMiniTools();
+            renderAreas(); renderAnnotations(); renderAnnotationTexts(); renderConnectorRouteLabels(); renderJunctionMiniTools(); if(focusMode) applyFocusModeVisuals();
         }
         function rebuildStateFully(state, step) {
             resetTransientStateForLoad(); nodes.forEach(n => n.remove()); s.innerHTML = '<g id="annotation-layer"></g>'; ensureAnnotationAreaLayer().innerHTML = ''; ensureAnnotationTextLayer().innerHTML = ''; document.querySelectorAll('.mb, .portal-endpoint').forEach(el => el.remove()); nodes = []; imageDomById.forEach(im => im.remove()); imageDomById.clear(); images = []; imagePlacements = cloneMindmapState(state.images || []); annotations = normalizedAnnotations(state.annotations); nid = typeof state.nid === 'number' ? state.nid : 0;
             state.nodes.forEach(ns => createNodeFromState(ns)); state.lines.forEach(ls => createConnectorFromState(ls, false));
-            updateAll(); curStep = step; renderAreas(); renderAnnotations(); renderAnnotationTexts(); renderImageLayer();
+            updateAll(); curStep = step; renderAreas(); renderAnnotations(); renderAnnotationTexts(); renderImageLayer(); if(focusMode) applyFocusModeVisuals();
         }
         window.loadState = function(step, forceFull) {
             let state = mmHistory[step], targetGraph = validatedGraphState(state); if(!targetGraph) { console.warn('Rejected invalid MindMap history state', step); window.showToast('⚠️ ไม่สามารถโหลด History ขั้นนี้ได้ เพราะข้อมูลโครงสร้างไม่สมบูรณ์'); return false; }
@@ -2869,7 +3019,7 @@
         };
 
         window.addEventListener('wheel', function(e) {
-            if(e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#portal-connect-ui') || e.target.closest('#portal-context-menu') || e.target.closest('#zoom-status')) return;
+            if(e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#focus-mode-bar') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#portal-connect-ui') || e.target.closest('#portal-context-menu') || e.target.closest('#zoom-status')) return;
             e.preventDefault();
             let xs = (e.clientX - cx) / zoom, ys = (e.clientY - cy) / zoom;
             zoom += e.deltaY * -0.001; zoom = Math.min(Math.max(0.1, zoom), 3); cx = e.clientX - xs * zoom; cy = e.clientY - ys * zoom; updateTransform(); clearFitRestore();
@@ -2877,7 +3027,7 @@
 
         window.addEventListener('mousedown', function(e) {
             if(!e.target.closest('#portal-context-menu')) closePortalContextMenu();
-            if(e.target.tagName === 'BUTTON' || e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#portal-connect-ui') || e.target.closest('#portal-context-menu') || e.target.closest('.mb') || e.target.closest('.connector-route-label') || e.target.closest('.portal-endpoint') || e.target.closest('.junction-mini-tools')) return;
+            if(e.target.tagName === 'BUTTON' || e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#focus-mode-bar') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#portal-connect-ui') || e.target.closest('#portal-context-menu') || e.target.closest('.mb') || e.target.closest('.connector-route-label') || e.target.closest('.portal-endpoint') || e.target.closest('.junction-mini-tools')) return;
             if(e.target.closest('#float-ui-btn')) return;
 
             if(e.button === 1 || e.button === 2) { isPan = true; px = e.clientX; py = e.clientY; }
@@ -2918,7 +3068,7 @@
         });
 
         window.addEventListener('dblclick', function(e) {
-            if(e.target.tagName === 'BUTTON' || e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#portal-connect-ui') || e.target.closest('#portal-context-menu') || e.target.closest('.mb') || e.target.closest('.connector-route-label') || e.target.closest('.portal-endpoint') || e.target.closest('.junction-mini-tools') || e.target.closest('#about-btn')) return;
+            if(e.target.tagName === 'BUTTON' || e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#focus-mode-bar') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#portal-connect-ui') || e.target.closest('#portal-context-menu') || e.target.closest('.mb') || e.target.closest('.connector-route-label') || e.target.closest('.portal-endpoint') || e.target.closest('.junction-mini-tools') || e.target.closest('#about-btn')) return;
             if(areaEditMode || insertSpaceMode || e.target.closest('.n') || e.target.closest('.img-float') || e.target.closest('.annotation-text')) return;
             let nx = (e.clientX - cx) / zoom, ny = (e.clientY - cy) / zoom; addNode(nx, ny, null); window.doSaveState();
         });
@@ -3023,6 +3173,7 @@
             if(nodeNoteId || areaNoteId) return;
             if(e.key === 'Escape' && insertSpaceMode) { e.preventDefault(); window.toggleInsertSpaceMode(false); window.showToast('↔️ ปิดโหมดแหวกพื้นที่'); return; }
             if(e.key === 'Escape' && areaEditMode) { e.preventDefault(); if(activeAreaGestureCancel) activeAreaGestureCancel(); areaEditMode = false; clearSelectionKinds(['area']); let button = document.getElementById('area-mode-btn'); if(button) button.classList.remove('active'); syncSelectionVisuals(); window.showToast('🟨 ปิดโหมด Area'); return; }
+            if(e.key === 'Escape' && focusMode) { e.preventDefault(); window.toggleFocusMode(false); window.showToast('🔦 ปิดโหมดโฟกัส'); return; }
             if(e.key === 'Tab') {
                 let active = document.activeElement;
                 if(active && active.classList.contains('nt')) { e.preventDefault(); if(!e.shiftKey) { let nd = active.nextElementSibling; if(nd && nd.classList.contains('nd')) nd.focus(); } return; } 
@@ -3041,6 +3192,7 @@
                 if(c === 'Quote') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.cycleBorderColor1516(); return; }
                 if(c === 'KeyC') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.openPortalConnect(); return; }
                 if(c === 'KeyX') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.toggleInsertSpaceMode(); return; }
+                if(c === 'KeyQ') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.toggleFocusMode(); return; }
                 if(c === 'Backspace') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.jumpBackView(); return; }
                 if(c === 'KeyS') { e.preventDefault(); window.saveFileHTML(); }
                 if(c === 'KeyB') { e.preventDefault(); window.copyBookmark(); }

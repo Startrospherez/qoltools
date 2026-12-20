@@ -5,18 +5,18 @@ Updated: 2026-12-20 (Asia/Bangkok)
 ## Current Baseline
 
 - Repository: `Startrospherez/qoltools`
-- Current MindMap build: **V4.06** (Insert Space Area Boundary Snap +
-  `Shift`+drag to insert a flush new Area with distinct color and automatic
-  duplication of any boundary Timeline Line divider in one Undo activity),
-  built from `decoded/mindmap.html` and automated-verified on 2026-12-20
-  (**196/196** checks passed on the 1,000-Node fixture) and user-verified on
-  the real 7-column map. Preceded by user-verified **V4.05**
-  (True Insert Space, commit `7065286`), user-verified **V4.04** (Portal Link,
-  `Alt+C` Connect by Search, `Alt+Backspace` Jump Back), user-verified
-  **V4.03** (batch connector redraw + Node Note `📝` connection count), and
-  tagged savepoint **`mindmap-v4.02`**.
-- See the bottom of this file (`## V4.03`–`## V4.06`, and `## Later Roadmap`)
-  for exact details and queued ideas.
+- Current MindMap build: **V4.07** (Spotlight / Focus Mode via `🔦 Focus` /
+  `Alt+Q`, 1-hop / 2-hop / whole-chain 0-1 BFS through junctions + Portal
+  Links, dynamic follow-selection, floating depth bar, and `Esc` exit), built
+  from `decoded/mindmap.html` and automated-verified on 2026-12-20
+  (**201/201** checks passed on the 1,000-Node fixture) and user-verified.
+  Preceded by user-verified **V4.06** (Boundary Snap + `Shift`
+  new-Area insertion, commit `f47b357`), user-verified **V4.05** (True Insert
+  Space, commit `7065286`), user-verified **V4.04** (Portal Link, `Alt+C`,
+  `Alt+Backspace`), user-verified **V4.03** (batch connector redraw + Node Note
+  connection count), and tagged savepoint **`mindmap-v4.02`**.
+- See the bottom of this file (`## V4.03`–`## V4.07`, and `## Later Roadmap`)
+  for exact details and remaining queued micro-releases (V4.08–V4.11).
 - MindMap source of truth: `decoded/mindmap.html`; run `node build-tools.js` to
   regenerate `tools/mindmap.html` after source edits.
 - `D:\202607162107.zip` is the user's current largest regular test map. It
@@ -765,11 +765,33 @@ generated page and saved standalone HTML therefore stay self-contained.
   correctness checks (`0 FAIL`, `0 paintFallbacks`, 0 console errors; headless
   background tab throttling only affected rendered timing status `PARTIAL`).
 
-## Later Roadmap (Queued Ideas)
+## V4.07 Spotlight / Focus Mode (Automated and User Verified)
 
-1. **Minimap มุมจอ** (overview map showing colored Area zones and current viewport).
-2. **Spotlight / Focus Mode** (dim unrelated Nodes to highlight selected Node + connected neighbors/paths).
-3. **Internal Links / Backlinks** inside `📝 Note` (cross-reference Nodes without cluttering Canvas wires).
-4. **Multi-Tab Workspace (Google Sheets style)** in IndexedDB — tab bar stays completely hidden until the user creates an additional tab, preserving the clean single-map interface by default.
-5. **Separate Obsidian-style Force-Directed Graph View overlay** (read-only / click-to-jump overview for spotting God Nodes without moving pinned Canvas coordinates).
-6. Optional semantic/group counting refinements for the `📝` Note connection count if needed later.
+- Added **Spotlight / Focus Mode** (`🔦 Focus` button beside `🕶️ Shader` in
+  Block 3 and hotkey `Alt+Q`) with zero extra toolbar width and zero schema
+  changes (`formatVersion` remains `1`).
+- Computes the lit subgraph using a 0-1 BFS through `.j` junction chains (with
+  dangling boundary-junction pruning), supporting three depths via a compact
+  glassmorphic floating bar (`#focus-mode-bar`): **`1 ขั้น`** (default),
+  **`2 ขั้น`**, and **`ทั้งสาย`** (full connected component), displaying live
+  regular-Node count (`🔦 โหมดโฟกัส (N Node)`).
+- Dims unrelated Nodes, connectors, Portal Links, images, Floating Texts, and
+  Timeline Lines while keeping focused Nodes, connectors, and Portal Link
+  stubs/circles vivid (and preserving soft Area context labels).
+- Dynamically shifts the spotlight whenever another Node is clicked/selected;
+  retains anchor on empty-canvas click; refreshes automatically on Undo/Redo or
+  edits; exits cleanly via `Esc`, `Alt+Q`, or `× ออก`, and is stripped from
+  standalone HTML exports.
+- Displayed app version and Project ZIP manifest app version are `4.07`.
+- Verification on 2026-12-20: inline JavaScript parsing and `git diff --check`
+  pass; full 18-suite localhost browser harness passed **201 / 201**
+  correctness checks (`0 FAIL`, `0 paintFallbacks`, 0 console errors; headless
+  background tab throttling only affected rendered timing status `PARTIAL`).
+
+## Later Roadmap (Ordered Micro-Releases: Easiest to Hardest)
+
+1. **V4.08 — Minimap มุมจอ** (toggleable overview canvas showing colored Area zones, Node dots, and draggable viewport box; `Alt+N`).
+2. **V4.09 — Internal Links / Backlinks** inside `📝 Note` (cross-reference Nodes via `[[...]]` without cluttering Canvas wires + live Backlinks list).
+3. **V4.10 — Force-Directed Graph View overlay** (read-only Obsidian-style overview via `Alt+G` for spotting God Nodes and jumping directly to Canvas coordinates).
+4. **V4.11 — Multi-Tab Workspace (Google Sheets style)** in IndexedDB — tab bar stays completely hidden until the user creates a 2nd tab, preserving the clean single-map interface by default.
+5. Optional semantic/group counting refinements for the `📝` Note connection count if needed later.

@@ -1677,6 +1677,95 @@
       assertion(report, 'V4.06 Help documents Area boundary snap and Shift Area insertion', helpText.includes('รอยต่อ') && helpText.includes('แทรก Area ใหม่'));
     }
 
+    async function runV407FocusModeChecks(win, report) {
+      progress('18/18 ทดสอบ V4.07: Spotlight / Focus Mode (1 ขั้น, 2 ขั้น, ทั้งสาย, Portal, Junction, Esc)');
+      const setup = win.eval(`(() => {
+        if(focusMode) window.toggleFocusMode(false);
+        const a = addNode(18000, 18000, null);
+        const j = addNode(18200, 18000, null, 'j');
+        const bNode = addNode(18400, 18000, null);
+        const c = addNode(18800, 18000, null);
+        const d = addNode(19100, 18000, null);
+        const z = addNode(18000, 18400, null);
+        const l1 = window.createLine(a.id, j.id);
+        const l2 = window.createLine(j.id, bNode.id);
+        const lPortal = window.createLine(bNode.id, c.id, { style: 'portal' });
+        const l4 = window.createLine(c.id, d.id);
+        window.doSaveState();
+        return { a: a.id, j: j.id, b: bNode.id, c: c.id, d: d.id, z: z.id, l1: l1.id, l2: l2.id, lPortal: lPortal.id, l4: l4.id };
+      })()`);
+
+      // 1. Activate Focus Mode via Alt+Q on Node A -> 1-hop traverses through Junction J to B, dims C/D/Z
+      const hop1 = win.eval(`(() => {
+        replaceSelection('node', ${JSON.stringify(setup.a)});
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'q', code: 'KeyQ', altKey: true, bubbles: true, cancelable: true }));
+        const ids = ${JSON.stringify(setup)};
+        const lit = id => document.getElementById(id).classList.contains('focus-lit');
+        return {
+          focusOn: focusMode && b.classList.contains('focus-mode'),
+          barOpen: getComputedStyle(document.getElementById('focus-mode-bar')).display !== 'none',
+          label: document.getElementById('focus-mode-label').textContent,
+          a: lit(ids.a), j: lit(ids.j), b: lit(ids.b), c: lit(ids.c), d: lit(ids.d), z: lit(ids.z),
+          anchorA: document.getElementById(ids.a).classList.contains('focus-anchor'),
+          l1: lit(ids.l1), l2: lit(ids.l2), l4: lit(ids.l4)
+        };
+      })()`);
+      assertion(report, 'Alt+Q activates 1-hop Focus Mode traversing junctions and dimming unrelated Nodes',
+        hop1.focusOn && hop1.barOpen && hop1.label.includes('2 Node') &&
+        hop1.a && hop1.j && hop1.b && !hop1.c && !hop1.d && !hop1.z &&
+        hop1.anchorA && hop1.l1 && hop1.l2 && !hop1.l4,
+        JSON.stringify(hop1));
+
+      // 2. Depth 2 lights Portal Link endpoints and Node C while keeping D and Z dimmed
+      const hop2 = win.eval(`(() => {
+        window.setFocusDepth(2);
+        const ids = ${JSON.stringify(setup)};
+        const lit = id => document.getElementById(id).classList.contains('focus-lit');
+        const ep1 = document.getElementById('pep_' + ids.lPortal + '_n1');
+        const ep2 = document.getElementById('pep_' + ids.lPortal + '_n2');
+        return {
+          c: lit(ids.c), d: lit(ids.d), z: lit(ids.z),
+          portalLit: Boolean(ep1 && ep1.classList.contains('focus-lit') && ep2 && ep2.classList.contains('focus-lit')),
+          label: document.getElementById('focus-mode-label').textContent
+        };
+      })()`);
+      assertion(report, '2-hop Focus Mode illuminates Portal Link endpoints and 2nd-hop Node while keeping 3rd-hop dimmed',
+        hop2.c && !hop2.d && !hop2.z && hop2.portalLit && hop2.label.includes('3 Node'),
+        JSON.stringify(hop2));
+
+      // 3. Depth 'all' lights entire connected component A..D while keeping unrelated Z dimmed
+      const hopAll = win.eval(`(() => {
+        window.setFocusDepth('all');
+        const ids = ${JSON.stringify(setup)};
+        const lit = id => document.getElementById(id).classList.contains('focus-lit');
+        return { a: lit(ids.a), d: lit(ids.d), z: lit(ids.z), label: document.getElementById('focus-mode-label').textContent };
+      })()`);
+      assertion(report, 'whole-chain Focus Mode illuminates full connected component while keeping disconnected Node dimmed',
+        hopAll.a && hopAll.d && !hopAll.z && hopAll.label.includes('4 Node'),
+        JSON.stringify(hopAll));
+
+      // 4. Selecting another Node dynamically shifts spotlight; Escape exits Focus Mode cleanly
+      const followAndExit = win.eval(`(() => {
+        window.setFocusDepth(1);
+        const ids = ${JSON.stringify(setup)};
+        replaceSelection('node', ids.d);
+        const lit = id => document.getElementById(id).classList.contains('focus-lit');
+        const followed = lit(ids.d) && lit(ids.c) && !lit(ids.a);
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        return {
+          followed,
+          exited: !focusMode && !b.classList.contains('focus-mode') && getComputedStyle(document.getElementById('focus-mode-bar')).display === 'none' && !b.querySelector('.focus-lit')
+        };
+      })()`);
+      assertion(report, 'Focus Mode dynamically follows newly selected Node and exits cleanly on Escape',
+        followAndExit.followed && followAndExit.exited,
+        JSON.stringify(followAndExit));
+
+      await measured(win, () => win.doUndo()); // clean up test nodes
+      const helpText = win.document.querySelector('#about-ui .about-card').textContent;
+      assertion(report, 'V4.07 Help documents Focus Mode and Alt+Q', helpText.includes('โหมดโฟกัส') && helpText.includes('Alt + Q'));
+    }
+
     async function runBenchmark() {
       let report;
       try {
@@ -1718,6 +1807,7 @@
         await runV404PortalLinkChecks(win, report);
         await runV405InsertSpaceChecks(win, report);
         await runV406BoundaryInsertAreaChecks(win, report);
+        await runV407FocusModeChecks(win, report);
         report.paintFallbacks = paintFallbackCount;
         report.throttledPaints = throttledPaintCount;
         report.overall = paintFallbackCount > 0 || throttledPaintCount > 0 ? 'PARTIAL' : 'PASS';
