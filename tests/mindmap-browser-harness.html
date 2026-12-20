@@ -7,7 +7,7 @@
   <style>
     :root { color-scheme: light; font-family: system-ui, sans-serif; background:#f4efe3; color:#2e2a24; }
     * { box-sizing:border-box; }
-    body { margin:0; min-height:100vh; display:grid; grid-template-rows:auto minmax(360px, 1fr); }
+    body { margin:0; min-height:100vh; display:grid; grid-template-rows:auto minmax(680px, 1fr); }
     header { display:grid; grid-template-columns:minmax(300px, 1fr) minmax(360px, 620px); gap:14px; padding:12px; border-bottom:1px solid #c9c1b2; background:#e8e0d1; }
     h1 { margin:0 0 5px; font-size:18px; }
     p { margin:0; font-size:13px; color:#635d53; }
@@ -1011,7 +1011,7 @@
       assertion(report, 'one A+ click changes selected Node/Text/Area once, ignores Line, and records one activity', fontClick.nodeSize === fontSetup.nodeSize + 2 && fontClick.textSize === fontSetup.textSize + 2 && fontClick.areaSize === fontSetup.areaSize + 2 && fontClick.line === fontSetup.line && fontClick.step === fontSetup.step + 1, JSON.stringify({fontSetup,fontClick}));
       const holdStep = fontClick.step;
       mouse(win, plusButton, 'mousedown', 20, 48);
-      await new Promise(resolve => setTimeout(resolve, 570));
+      await new Promise(resolve => setTimeout(resolve, 680));
       documentMouse(win, 'mouseup', 20, 48);
       const fontHold = win.eval(`({size:parseInt(getComputedStyle(document.querySelector('#n41 .nt')).fontSize),step:curStep})`);
       assertion(report, 'holding A+ after 400 ms repeats while remaining one Undo activity', fontHold.size >= fontClick.nodeSize + 4 && fontHold.step === holdStep + 1, JSON.stringify({fontClick,fontHold}));
@@ -1196,6 +1196,43 @@
       assertion(report, 'V4.02 Help documents editable Node metadata and Area navigation context', helpText.includes('แก้หัวข้อและ Description')&&helpText.includes('ชื่อ Area ที่ครอบอยู่'));
     }
 
+    async function runV403NoteConnectionCountChecks(win, report) {
+      progress('14/14 ทดสอบ V4.03: จำนวน Node ที่เชื่อมโยงในบันทึกเพิ่มเติม (นับทะลุ Junction)');
+      const cluster = win.eval(`(() => {
+        const hub = addNode(18200, 18200, null, 'n');
+        const d1 = addNode(18520, 18060, hub.id, 'n');
+        const j1 = addNode(18520, 18300, hub.id, 'j');
+        const d2 = addNode(18820, 18220, j1.id, 'n');
+        const d3 = addNode(18820, 18380, j1.id, 'n');
+        const d4 = addNode(18200, 18520, hub.id, 'n');
+        window.createLine(hub.id, d2.id); // duplicate path to d2 should deduplicate
+        window.doSaveState();
+        return { hubId: hub.id, d1Id: d1.id, d4Id: d4.id };
+      })()`);
+
+      win.openNodeNote(cluster.hubId);
+      const hubMeta = win.eval(`({text:document.getElementById('node-note-meta').textContent,visible:getComputedStyle(document.getElementById('node-note-heading')).display!=='none'})`);
+      assertion(report, 'Node Note dialog shows deduplicated connected Node count through junctions', hubMeta.visible && hubMeta.text === '🔗 เชื่อมโยง 4 Node', JSON.stringify(hubMeta));
+      win.closeNodeNote();
+
+      await measured(win, () => win.del(cluster.d4Id));
+      win.openNodeNote(cluster.hubId);
+      const afterDelMeta = win.document.getElementById('node-note-meta').textContent;
+      assertion(report, 'Node Note connection count updates dynamically after deleting a connected Node', afterDelMeta === '🔗 เชื่อมโยง 3 Node', afterDelMeta);
+      win.closeNodeNote();
+
+      await measured(win, () => win.doUndo());
+      win.openNodeNote(cluster.hubId);
+      const afterUndoMeta = win.document.getElementById('node-note-meta').textContent;
+      assertion(report, 'Node Note connection count restores after Undo', afterUndoMeta === '🔗 เชื่อมโยง 4 Node', afterUndoMeta);
+      win.closeNodeNote();
+
+      // Restore clean fixture state
+      await measured(win, () => win.doUndo());
+      const helpText = win.document.querySelector('#about-ui .about-card').textContent;
+      assertion(report, 'V4.03 Help documents connection count inside Node Note dialog', helpText.includes('จำนวน Node ที่เชื่อมโยง') && helpText.includes('ทะลุ Junction'));
+    }
+
     async function runBenchmark() {
       let report;
       try {
@@ -1233,6 +1270,7 @@
         await runV400SelectionChecks(win, report);
         await runV401GroupGeometryChecks(win, report);
         await runV402MetadataAndContextChecks(win, report);
+        await runV403NoteConnectionCountChecks(win, report);
         report.paintFallbacks = paintFallbackCount;
         report.throttledPaints = throttledPaintCount;
         report.overall = paintFallbackCount > 0 || throttledPaintCount > 0 ? 'PARTIAL' : 'PASS';

@@ -644,3 +644,29 @@ generated page and saved standalone HTML therefore stay self-contained.
   paint fallbacks, and zero throttled paints.
 - User interaction verification on the local page passed on 2026-07-26 after
   the final 40 px/no-shadow Area context adjustment.
+
+## V4.03 Batch Connector Redraw and Node Connection Count (Automated and User Verified)
+
+- Eliminated layout thrashing in bulk connector redraws (`updateLinesBatched`)
+  by caching endpoint bounds once before SVG/DOM writes. Full 1,000-Node import
+  dropped from ~2,800 ms to ~231–354 ms.
+- Evaluated physical box Hub Scaling (God-Node balloon expansion) on the user's
+  real fixed-position Timeline map and confirmed it collides with densely placed
+  neighbors (~150–220 px spacing). Per user decision, removed canvas box scaling
+  and kept the connection count cleanly inside the Node Note (`📝`) dialog as
+  `🔗 เชื่อมโยง N Node` (counting unique connected regular Nodes through any
+  chain of junctions).
+- User verification passed on the real map (`25691020_2317_เพิ่มสตอรี่จูฬปันถกะ.zip`).
+  Noted for future consideration: when a single Node summarizes a group (or a
+  junction links to a summary Node rather than individual Nodes), the count
+  naturally reflects graph Node count rather than semantic people inside text.
+- Deferred a separate Obsidian-style force-directed Graph View overlay to the
+  later roadmap so the main fixed-position Canvas stays uncluttered.
+- No new persisted fields or migrations are added; `formatVersion` remains 1,
+  displayed app version and Project ZIP manifest app version are `4.03`.
+- Source/generated/harness inline JavaScript parsing and `git diff --check`
+  pass. The full 14-suite localhost browser harness passed all **172 / 172**
+  correctness checks (`0 FAIL`, `0 paintFallbacks`; background tab throttling
+  only affected rendered timing status `PARTIAL`).
+- Next planned micro-releases: **V4.04 Portal Link (ประตูมิติ + Connect by
+  Search)** and **V4.05 True Insert Space**.
