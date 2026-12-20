@@ -5,18 +5,18 @@ Updated: 2026-12-20 (Asia/Bangkok)
 ## Current Baseline
 
 - Repository: `Startrospherez/qoltools`
-- Current MindMap build: **V4.05** (True Insert Space single-gesture horizontal
-  & vertical space insertion/collapse via `↔️ แหวกพื้นที่` / `Alt+X`, flush
-  column boundary rules across all 5 object types, Grid Snap, Escape cancel,
-  and one-step Undo/Redo), built from `decoded/mindmap.html` and
-  automated-verified on 2026-12-20 (**189/189** checks passed on the 1,000-Node
-  fixture) and user-verified on the real 7-column map. Preceded by
-  user-verified **V4.04** (Portal Link, `Alt+C` Connect by Search,
-  `Alt+Backspace` Jump Back), user-verified **V4.03** (batch connector redraw
-  12× faster import + Node Note `📝` connection count through junctions), and
+- Current MindMap build: **V4.06** (Insert Space Area Boundary Snap +
+  `Shift`+drag to insert a flush new Area with distinct color and automatic
+  duplication of any boundary Timeline Line divider in one Undo activity),
+  built from `decoded/mindmap.html` and automated-verified on 2026-12-20
+  (**196/196** checks passed on the 1,000-Node fixture) and user-verified on
+  the real 7-column map. Preceded by user-verified **V4.05**
+  (True Insert Space, commit `7065286`), user-verified **V4.04** (Portal Link,
+  `Alt+C` Connect by Search, `Alt+Backspace` Jump Back), user-verified
+  **V4.03** (batch connector redraw + Node Note `📝` connection count), and
   tagged savepoint **`mindmap-v4.02`**.
-- See the bottom of this file (`## V4.03`, `## V4.04`, `## V4.05`, and
-  `## Later Roadmap`) for exact details and queued ideas.
+- See the bottom of this file (`## V4.03`–`## V4.06`, and `## Later Roadmap`)
+  for exact details and queued ideas.
 - MindMap source of truth: `decoded/mindmap.html`; run `node build-tools.js` to
   regenerate `tools/mindmap.html` after source edits.
 - `D:\202607162107.zip` is the user's current largest regular test map. It
@@ -733,6 +733,35 @@ generated page and saved standalone HTML therefore stay self-contained.
   `formatVersion` remains `1`.
 - Verification on 2026-12-20: inline JavaScript parsing and `git diff --check`
   pass; full 16-suite localhost browser harness passed **189 / 189**
+  correctness checks (`0 FAIL`, `0 paintFallbacks`, 0 console errors; headless
+  background tab throttling only affected rendered timing status `PARTIAL`).
+
+## V4.06 Insert Space Area Boundary Snap and Shift New-Area Insertion (Automated and User Verified)
+
+- Added **Area Boundary Snap** inside `↔️ แหวกพื้นที่` (`Alt+X`) mode:
+  hovering within 12 screen pixels of any Area edge or flush seam between two
+  adjacent Areas highlights the exact boundary line in amber and shows a live
+  tooltip (`┃ รอยต่อ Area • ลาก=เปิดช่อง • Shift+ลาก=แทรก Area ใหม่`).
+- **Plain drag from a snapped boundary** locks `splitX` / `splitY` to the exact
+  edge (`0.5 px` tolerance) and opens a clean blank gap between adjacent Areas
+  without stretching either neighbor.
+- **`Shift` + positive drag (`>= 40 px`) from a snapped boundary** (or pressing/
+  releasing `Shift` mid-drag) shows a live dashed preview rectangle of the new
+  Area plus dashed preview of any duplicated seam divider line. On release:
+  - Inserts a flush new Area spanning the exact opened gap and inheriting the
+    reference Area's perpendicular span (`y, h` for columns or `x, w` for rows)
+    and opacity/font size, with a distinct non-clashing color from the active
+    Normal/Highlight palette family.
+  - Automatically duplicates any aligned Timeline Line (`│ Line`) sitting on
+    that seam so both sides of the newly inserted Area have matching dividers.
+  - Works between any two adjacent Areas as well as on outer edges (e.g.,
+    appending after the last column even when no existing objects shift).
+  - Commits the entire shift + new Area + duplicate divider Line as **one
+    Undo/Redo activity**.
+- Displayed app version and Project ZIP manifest app version are `4.06`;
+  `formatVersion` remains `1`.
+- Verification on 2026-12-20: inline JavaScript parsing and `git diff --check`
+  pass; full 17-suite localhost browser harness passed **196 / 196**
   correctness checks (`0 FAIL`, `0 paintFallbacks`, 0 console errors; headless
   background tab throttling only affected rendered timing status `PARTIAL`).
 

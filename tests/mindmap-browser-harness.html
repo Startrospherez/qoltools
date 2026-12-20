@@ -1538,6 +1538,145 @@
       assertion(report, 'V4.05 Help documents Insert Space and Alt+X', helpText.includes('แหวกพื้นที่') && helpText.includes('Alt + X'));
     }
 
+    async function runV406BoundaryInsertAreaChecks(win, report) {
+      progress('17/17 ทดสอบ V4.06: Boundary Snap, Shift+ลาก แทรก Area ใหม่ และคัดลอกเส้นแบ่งรอยต่อ');
+      const setup = win.eval(`(() => {
+        if(areaEditMode) window.toggleAreaMode();
+        if(!insertSpaceMode) window.toggleInsertSpaceMode(true);
+        zoom = 1; cx = -15800; cy = -15800; updateTransform();
+        const colA = { id: newId('annotation_area'), x: 16000, y: 16000, w: 400, h: 600, color: 'var(--normal-c4)', opacity: .1, name: 'EraA', description: '', note: '', fontSize: 28 };
+        const colB = { id: newId('annotation_area'), x: 16400, y: 16000, w: 400, h: 600, color: 'var(--normal-c6)', opacity: .1, name: 'EraB', description: '', note: '', fontSize: 28 };
+        annotations.areas.push(colA, colB);
+        const seamDiv = { id: newId('annotation'), x1: 16400, y1: 16000, x2: 16400, y2: 16600, color: 'var(--normal-c9)' };
+        annotations.lines.push(seamDiv);
+        const nodeA = addNode(16100, 16200, null);
+        const nodeB = addNode(16550, 16200, null);
+        renderAreas(); renderAnnotations();
+        window.doSaveState();
+        return {
+          stepReady: curStep,
+          areaCount: annotations.areas.length,
+          lineCount: annotations.lines.length,
+          ids: { colA: colA.id, colB: colB.id, seamDiv: seamDiv.id, nodeA: nodeA.id, nodeB: nodeB.id }
+        };
+      })()`);
+
+      // 1. Hover near seam (16405, 5px off 16400) snaps visually to exact 16400
+      const hover = win.eval(`(() => {
+        const layer = document.getElementById('insert-space-layer');
+        const hx = 16405 * zoom + cx, hy = 16250 * zoom + cy;
+        layer.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, clientX: hx, clientY: hy }));
+        const el = layer.querySelector('.insert-space-hover-snap.axis-x');
+        const badge = document.getElementById('insert-space-badge');
+        return { hasSnap: Boolean(el), left: el ? parseFloat(el.style.left) : NaN, badgeText: badge ? badge.textContent : '' };
+      })()`);
+      assertion(report, 'hovering near Area seam snaps highlight cleanly to exact 16400 boundary',
+        hover.hasSnap && hover.left === 16400 && hover.badgeText.includes('รอยต่อ Area'),
+        JSON.stringify(hover));
+
+      // 2. Plain drag from 16405 (+200px) opens clean blank gap without stretching colA or colB
+      const plainGap = win.eval(`(() => {
+        const layer = document.getElementById('insert-space-layer');
+        const sx = 16405 * zoom + cx, sy = 16250 * zoom + cy;
+        layer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: sx, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, button: 0, clientX: sx + 200, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0, clientX: sx + 200, clientY: sy }));
+        const ids = ${JSON.stringify(setup.ids)};
+        const a = annotations.areas.find(x => x.id === ids.colA), bArea = annotations.areas.find(x => x.id === ids.colB);
+        return { aX: a.x, aW: a.w, bX: bArea.x, bW: bArea.w, areaCount: annotations.areas.length, lineCount: annotations.lines.length };
+      })()`);
+      assertion(report, 'plain drag from snapped Area seam opens blank gap without stretching either adjacent Area',
+        plainGap.aX === 16000 && plainGap.aW === 400 && plainGap.bX === 16600 && plainGap.bW === 400 &&
+        plainGap.areaCount === setup.areaCount && plainGap.lineCount === setup.lineCount,
+        JSON.stringify(plainGap));
+      await measured(win, () => win.doUndo()); // undo plain gap
+
+      // 3. Shift+drag from 16404 (+240px) inserts flush new Area with distinct color + duplicates boundary Timeline Line
+      const shiftStart = win.eval(`(() => {
+        const layer = document.getElementById('insert-space-layer');
+        const sx = 16404 * zoom + cx, sy = 16250 * zoom + cy;
+        const stepBefore = curStep;
+        layer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, shiftKey: true, clientX: sx, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, button: 0, shiftKey: true, clientX: sx + 240, clientY: sy }));
+        return { sx, sy, stepBefore };
+      })()`);
+      await new Promise(resolve => win.requestAnimationFrame(() => resolve()));
+      const shiftInsert = win.eval(`(() => {
+        const layer = document.getElementById('insert-space-layer');
+        const preview = layer.querySelector('.insert-space-area-preview');
+        const previewVisible = Boolean(preview && getComputedStyle(preview).display !== 'none');
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0, shiftKey: true, clientX: ${shiftStart.sx} + 240, clientY: ${shiftStart.sy} }));
+        const ids = ${JSON.stringify(setup.ids)};
+        const a = annotations.areas.find(x => x.id === ids.colA), bArea = annotations.areas.find(x => x.id === ids.colB);
+        const insertedArea = annotations.areas.find(x => x.id !== ids.colA && x.id !== ids.colB && x.x === 16400 && x.y === 16000);
+        const origDiv = annotations.lines.find(x => x.id === ids.seamDiv);
+        const dupDiv = annotations.lines.find(x => x.id !== ids.seamDiv && x.x1 === 16400 && x.x2 === 16400 && x.y1 === 16000 && x.y2 === 16600);
+        return {
+          previewVisible,
+          aW: a.w, bX: bArea.x, nodeBX: parseFloat(document.getElementById(ids.nodeB).style.left),
+          insertedArea,
+          distinctColor: Boolean(insertedArea && insertedArea.color !== a.color && insertedArea.color !== bArea.color),
+          origDivX: origDiv ? origDiv.x1 : NaN,
+          hasDupDiv: Boolean(dupDiv && dupDiv.color === origDiv.color),
+          areaCount: annotations.areas.length,
+          lineCount: annotations.lines.length,
+          stepDelta: curStep - ${shiftStart.stepBefore}
+        };
+      })()`);
+      assertion(report, 'Shift+drag from Area seam inserts flush new Area with distinct color and duplicates boundary divider Line in 1 Undo step',
+        shiftInsert.previewVisible && shiftInsert.aW === 400 && shiftInsert.bX === 16640 && shiftInsert.nodeBX === 16790 &&
+        shiftInsert.insertedArea && shiftInsert.insertedArea.w === 240 && shiftInsert.insertedArea.h === 600 &&
+        shiftInsert.distinctColor && shiftInsert.origDivX === 16640 && shiftInsert.hasDupDiv &&
+        shiftInsert.areaCount === setup.areaCount + 1 && shiftInsert.lineCount === setup.lineCount + 1 &&
+        shiftInsert.stepDelta === 1,
+        JSON.stringify(shiftInsert));
+
+      // 4. One-step Undo & Redo restores/reapplies new Area + duplicate Line + shifted objects together
+      await measured(win, () => win.doUndo());
+      const afterUndo = win.eval(`(() => {
+        const ids = ${JSON.stringify(setup.ids)};
+        return {
+          areaCount: annotations.areas.length, lineCount: annotations.lines.length,
+          bX: annotations.areas.find(x => x.id === ids.colB).x,
+          divX: annotations.lines.find(x => x.id === ids.seamDiv).x1,
+          nodeBX: parseFloat(document.getElementById(ids.nodeB).style.left)
+        };
+      })()`);
+      assertion(report, 'one Undo removes inserted Area and duplicate divider Line while restoring shifted column',
+        afterUndo.areaCount === setup.areaCount && afterUndo.lineCount === setup.lineCount &&
+        afterUndo.bX === 16400 && afterUndo.divX === 16400 && afterUndo.nodeBX === 16550,
+        JSON.stringify(afterUndo));
+
+      await measured(win, () => win.doRedo());
+      const afterRedo = win.eval(`({ areaCount: annotations.areas.length, lineCount: annotations.lines.length })`);
+      assertion(report, 'one Redo restores inserted Area and duplicate divider Line',
+        afterRedo.areaCount === setup.areaCount + 1 && afterRedo.lineCount === setup.lineCount + 1,
+        JSON.stringify(afterRedo));
+      await measured(win, () => win.doUndo()); // back to 2-column state
+
+      // 5. Outer right-edge Shift+drag (after colB at 16797 -> snaps to 16800) inserts new Area even when 0 objects shift
+      const outerRight = win.eval(`(() => {
+        const layer = document.getElementById('insert-space-layer');
+        const sx = 16797 * zoom + cx, sy = 16250 * zoom + cy;
+        const stepBefore = curStep;
+        layer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, shiftKey: true, clientX: sx, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, button: 0, shiftKey: true, clientX: sx + 180, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0, shiftKey: true, clientX: sx + 180, clientY: sy }));
+        const appended = annotations.areas.find(x => x.x === 16800 && x.w === 180 && x.h === 600);
+        return { appended: Boolean(appended), areaCount: annotations.areas.length, stepDelta: curStep - stepBefore };
+      })()`);
+      assertion(report, 'Shift+drag from outer right Area edge appends new flush Area in 1 Undo step',
+        outerRight.appended && outerRight.areaCount === setup.areaCount + 1 && outerRight.stepDelta === 1,
+        JSON.stringify(outerRight));
+
+      // Clean up back to clean fixture baseline
+      await measured(win, () => win.doUndo()); // undo outer right append
+      await measured(win, () => win.doUndo()); // undo setup
+      win.toggleInsertSpaceMode(false);
+      const helpText = win.document.querySelector('#about-ui .about-card').textContent;
+      assertion(report, 'V4.06 Help documents Area boundary snap and Shift Area insertion', helpText.includes('รอยต่อ') && helpText.includes('แทรก Area ใหม่'));
+    }
+
     async function runBenchmark() {
       let report;
       try {
@@ -1578,6 +1717,7 @@
         await runV403NoteConnectionCountChecks(win, report);
         await runV404PortalLinkChecks(win, report);
         await runV405InsertSpaceChecks(win, report);
+        await runV406BoundaryInsertAreaChecks(win, report);
         report.paintFallbacks = paintFallbackCount;
         report.throttledPaints = throttledPaintCount;
         report.overall = paintFallbackCount > 0 || throttledPaintCount > 0 ? 'PARTIAL' : 'PASS';
