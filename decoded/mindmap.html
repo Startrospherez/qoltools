@@ -2,7 +2,7 @@
 <html lang="th"><head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MindMap V4.04</title>
+<title>MindMap V4.05</title>
     <style>
         :root {
             /* สีที่ลงบน Board ต้องคงตระกูลเดิม แม้สลับปุ่ม 🎨 ภายหลัง */
@@ -110,6 +110,19 @@
         .annotation-area-handle[data-handle="se"] { left:100%; top:100%; cursor:nwse-resize; }
         .annotation-area-delete { position:absolute; left:0; top:0; width:22px; height:22px; padding:0; border:0; border-radius:50%; background:rgb(255,77,77); color:#fff; font:bold 15px/20px sans-serif; transform:translate(-115%,-115%); cursor:pointer; pointer-events:auto; }
         #area-mode-btn.active { background:var(--c4); box-shadow:inset 0 0 0 2px rgba(0,0,0,.18); }
+        #insert-space-btn.active { background:var(--c9); color:#fff; box-shadow:inset 0 0 0 2px rgba(0,0,0,.18); }
+        #insert-space-layer { position:absolute; inset:0; z-index:50; display:none; pointer-events:none; cursor:crosshair; }
+        #insert-space-layer.active { display:block; pointer-events:auto; }
+        #insert-space-layer.dragging-x { cursor:ew-resize; }
+        #insert-space-layer.dragging-y { cursor:ns-resize; }
+        .insert-space-band { position:absolute; pointer-events:none; z-index:51; background:rgba(33,150,243,.12); }
+        .insert-space-band.collapse { background:rgba(220,50,50,.12); }
+        .insert-space-line { position:absolute; pointer-events:none; z-index:52; }
+        .insert-space-line.axis-x { top:0; bottom:0; width:0; border-left:2px dashed rgb(33,150,243); }
+        .insert-space-line.axis-y { left:0; right:0; height:0; border-top:2px dashed rgb(33,150,243); }
+        .insert-space-line.collapse.axis-x { border-left-color:rgb(220,50,50); }
+        .insert-space-line.collapse.axis-y { border-top-color:rgb(220,50,50); }
+        #insert-space-badge { position:fixed; z-index:10000001; display:none; pointer-events:none; padding:4px 10px; border-radius:16px; background:rgba(0,0,0,.84); color:#fff; font:700 13px/1.2 sans-serif; box-shadow:0 2px 8px rgba(0,0,0,.28); white-space:nowrap; }
         #annotation-layer { pointer-events: auto; }
         .annotation-line { fill:none; stroke-width:4; pointer-events:none; }
         .annotation-line.selected { filter:drop-shadow(0 0 3px rgba(33,150,243,.9)); }
@@ -299,7 +312,7 @@
     </div>
     <div id="about-ui" role="dialog" aria-modal="true" aria-labelledby="about-title" onclick="if(event.target===this)window.closeAbout()">
         <div class="about-card">
-            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.04</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
+            <div style="display:flex;align-items:flex-start;gap:12px;"><div style="flex:1;"><h2 id="about-title">MindMap V4.05</h2><p style="margin:4px 0 0;opacity:0.75;">สร้างแผนผังความคิด เชื่อมโยงหัวข้อ และเก็บรายละเอียดประกอบ</p></div><button type="button" onclick="window.closeAbout()" title="ปิด" aria-label="ปิด" style="flex:0 0 auto;background:transparent;color:var(--fg);border:1px solid var(--bc);border-radius:50%;width:30px;height:30px;font-size:20px;line-height:24px;cursor:pointer;">×</button></div>
             <!-- MINDMAP_INFO_CONTENT -->
         </div>
     </div>
@@ -393,6 +406,9 @@
                 <button onclick="window.doAlign('r')" title="ชิดขวา (Alt+P)">┤ R-Align</button>
                 <button onclick="window.doDist('y')" title="กระจายแนวตั้ง (Alt+L)">↕ Dist</button>
             </div>
+            <div class="flex-row" style="margin-top:4px;">
+                <button id="insert-space-btn" onclick="window.toggleInsertSpaceMode()" title="โหมดแหวก/หดพื้นที่ว่าง แนวนอนหรือแนวตั้ง (Alt+X)" style="flex:1;">↔️ แหวกพื้นที่</button>
+            </div>
         </div>
         
         <!-- Block 6: File -->
@@ -441,7 +457,7 @@
         let b = document.getElementById('b'), s = document.getElementById('s'), sb = document.getElementById('selBox');
         let nid = 0, drag = null, px, py, cx = -10000, cy = -10000, zoom = 1, isPan = false, isSel = false, sx, sy, isMoved = false, nodes = [], mmHistory = [], curStep = -1, dragStartX = 0, dragStartY = 0, dragStartPos = [], dragImageStartPos = [], dragAnnotationStartPos = [], dragAnchorKind = null, dragConnectorLines = [], dragRenderFrame = null, pendingDragPointer = null, images = [];
         let imagePlacements = [], imageLayerVisible = true, activeImageDetailId = null;
-        let annotations = { lines: [], texts: [], areas: [] }, selectedAnnotationId = null, selectedAnnotationTextId = null, selectedAreaId = null, editingAnnotationTextId = null, areaEditMode = false, activeAreaGestureCancel = null, lastAnnotationTextClick = { id:null, at:0 }, connectorNavHoverId = null, connectorNavHideTimer = null, editingConnectorRouteLabel = null, connectorRouteClickTimer = null, portalContextTarget = null, portalConnectSourceId = null, portalConnectMatches = [], portalConnectActiveIndex = 0, editingPortalLabel = null, navJumpHistory = [];
+        let annotations = { lines: [], texts: [], areas: [] }, selectedAnnotationId = null, selectedAnnotationTextId = null, selectedAreaId = null, editingAnnotationTextId = null, areaEditMode = false, activeAreaGestureCancel = null, insertSpaceMode = false, activeInsertSpaceCancel = null, lastAnnotationTextClick = { id:null, at:0 }, connectorNavHoverId = null, connectorNavHideTimer = null, editingConnectorRouteLabel = null, connectorRouteClickTimer = null, portalContextTarget = null, portalConnectSourceId = null, portalConnectMatches = [], portalConnectActiveIndex = 0, editingPortalLabel = null, navJumpHistory = [];
         const imageDomById = new Map(), imageThumbUrlByAsset = new Map(), selectedImageIds = new Set();
         let activeProjectId = 'local-' + Date.now().toString(36);
         const MM_PROJECT_FORMAT = 'mindmap-project';
@@ -1408,8 +1424,256 @@
         }
         window.toggleAreaMode = function(e) {
             if(activeAreaGestureCancel) activeAreaGestureCancel();
+            if(!areaEditMode && insertSpaceMode) window.toggleInsertSpaceMode(false);
             areaEditMode = !areaEditMode; if(!areaEditMode) clearSelectionKinds(['area']); let button = document.getElementById('area-mode-btn'); if(button) button.classList.toggle('active', areaEditMode); syncSelectionVisuals(); window.showToast(areaEditMode ? '🟨 โหมด Area — ลากพื้นที่ว่างเพื่อสร้างพื้นที่สี' : '🟨 ปิดโหมด Area — พื้นที่กลับไปคลิกทะลุได้');
         };
+        function ensureInsertSpaceLayer() {
+            let layer = b.querySelector('#insert-space-layer');
+            if(!layer) {
+                layer = document.createElement('div');
+                layer.id = 'insert-space-layer';
+                layer.dataset.html2canvasIgnore = 'true';
+                layer.onmousedown = function(e) {
+                    if(e.button !== 0 || !insertSpaceMode) return;
+                    e.preventDefault(); e.stopPropagation();
+                    startInsertSpaceGesture(e);
+                };
+                b.appendChild(layer);
+            }
+            return layer;
+        }
+        function ensureInsertSpaceBadge() {
+            let badge = document.getElementById('insert-space-badge');
+            if(!badge) {
+                badge = document.createElement('div');
+                badge.id = 'insert-space-badge';
+                badge.dataset.html2canvasIgnore = 'true';
+                document.body.appendChild(badge);
+            }
+            return badge;
+        }
+        function clearInsertSpaceVisuals() {
+            let layer = b.querySelector('#insert-space-layer');
+            if(layer) { layer.classList.remove('dragging-x', 'dragging-y'); layer.querySelectorAll('.insert-space-band, .insert-space-line').forEach(el => el.remove()); }
+            let badge = document.getElementById('insert-space-badge');
+            if(badge) badge.style.display = 'none';
+        }
+        window.toggleInsertSpaceMode = function(forceState) {
+            if(activeInsertSpaceCancel) activeInsertSpaceCancel();
+            let next = typeof forceState === 'boolean' ? forceState : !insertSpaceMode;
+            if(next === insertSpaceMode) {
+                let layer = ensureInsertSpaceLayer(); layer.classList.toggle('active', insertSpaceMode);
+                let button = document.getElementById('insert-space-btn'); if(button) button.classList.toggle('active', insertSpaceMode);
+                return insertSpaceMode;
+            }
+            if(next && areaEditMode) {
+                if(activeAreaGestureCancel) activeAreaGestureCancel();
+                areaEditMode = false; clearSelectionKinds(['area']);
+                let areaBtn = document.getElementById('area-mode-btn'); if(areaBtn) areaBtn.classList.remove('active');
+                syncSelectionVisuals();
+            }
+            insertSpaceMode = next;
+            if(insertSpaceMode) { clearSel(); closePortalContextMenu(); }
+            let layer = ensureInsertSpaceLayer(); layer.classList.toggle('active', insertSpaceMode);
+            let button = document.getElementById('insert-space-btn'); if(button) button.classList.toggle('active', insertSpaceMode);
+            clearInsertSpaceVisuals();
+            if(typeof forceState !== 'boolean') window.showToast(insertSpaceMode ? '↔️ โหมดแหวกพื้นที่ — ลากซ้าย/ขวาหรือขึ้น/ลงเพื่อเพิ่มหรือหดช่องว่าง (Esc เพื่อออก)' : '↔️ ปิดโหมดแหวกพื้นที่');
+            return insertSpaceMode;
+        };
+        function startInsertSpaceGesture(e) {
+            let layer = ensureInsertSpaceLayer(), badge = ensureInsertSpaceBadge();
+            let splitX = (e.clientX - cx) / zoom, splitY = (e.clientY - cy) / zoom;
+            let startClientX = e.clientX, startClientY = e.clientY;
+            let snapNodes = nodes.map(node => ({ node:node, id:node.id, x:parseFloat(node.style.left) || 0, y:parseFloat(node.style.top) || 0 }));
+            let snapImages = imagePlacements.map(placement => { let d = placementDimensions(placement); return { placement:placement, x:d.x, y:d.y }; });
+            let snapTexts = annotations.texts.map(text => ({ text:text, x:text.x, y:text.y }));
+            let snapLines = annotations.lines.map(line => ({ line:line, x1:line.x1, y1:line.y1, x2:line.x2, y2:line.y2, len:Math.hypot(line.x2 - line.x1, line.y2 - line.y1) }));
+            let snapAreas = annotations.areas.map(area => ({ area:area, x:area.x, y:area.y, w:area.w, h:area.h }));
+            let allConnectors = Array.from(s.querySelectorAll('line[data-n1][data-n2]'));
+            let movedNodeIdsX = new Set(snapNodes.filter(item => item.x >= splitX).map(item => item.id));
+            let movedNodeIdsY = new Set(snapNodes.filter(item => item.y >= splitY).map(item => item.id));
+            let connectorsX = allConnectors.filter(line => movedNodeIdsX.has(line.dataset.n1) || movedNodeIdsX.has(line.dataset.n2));
+            let connectorsY = allConnectors.filter(line => movedNodeIdsY.has(line.dataset.n1) || movedNodeIdsY.has(line.dataset.n2));
+            let bandEl = document.createElement('div'); bandEl.className = 'insert-space-band'; bandEl.dataset.annotationUi = 'true'; bandEl.dataset.html2canvasIgnore = 'true';
+            let splitLineEl = document.createElement('div'); splitLineEl.className = 'insert-space-line'; splitLineEl.dataset.annotationUi = 'true'; splitLineEl.dataset.html2canvasIgnore = 'true';
+            let leadLineEl = document.createElement('div'); leadLineEl.className = 'insert-space-line'; leadLineEl.dataset.annotationUi = 'true'; leadLineEl.dataset.html2canvasIgnore = 'true';
+            let guidesMounted = false, lastAxis = null, lastAppliedAxis = null, pendingPointer = null, raf = null, finished = false;
+            document.body.style.userSelect = 'none';
+            clearConnectorRouteLabels(); clearJunctionMiniTools();
+
+            function linesValidForDelta(axis, delta) {
+                return snapLines.every(item => {
+                    let m1 = (axis === 'x' ? item.x1 >= splitX : item.y1 >= splitY) ? 1 : 0;
+                    let m2 = (axis === 'x' ? item.x2 >= splitX : item.y2 >= splitY) ? 1 : 0;
+                    if(m1 === m2) return true;
+                    let nx1 = item.x1 + (axis === 'x' ? m1 * delta : 0), ny1 = item.y1 + (axis === 'y' ? m1 * delta : 0);
+                    let nx2 = item.x2 + (axis === 'x' ? m2 * delta : 0), ny2 = item.y2 + (axis === 'y' ? m2 * delta : 0);
+                    let origDiff = axis === 'x' ? (item.x2 - item.x1) : (item.y2 - item.y1);
+                    let nextDiff = axis === 'x' ? (nx2 - nx1) : (ny2 - ny1);
+                    if(origDiff * nextDiff < 0) return false;
+                    return Math.hypot(nx2 - nx1, ny2 - ny1) >= Math.min(24, item.len);
+                });
+            }
+            function clampDelta(axis, rawDelta) {
+                let delta = snapGrid ? Math.round(rawDelta / 40) * 40 : rawDelta;
+                if(Math.abs(delta) < .001) return 0;
+                if(delta < 0) {
+                    snapAreas.forEach(item => {
+                        if(axis === 'x' && item.x < splitX && splitX < item.x + item.w) delta = Math.max(delta, Math.min(40, item.w) - item.w);
+                        else if(axis === 'y' && item.y < splitY && splitY < item.y + item.h) delta = Math.max(delta, Math.min(40, item.h) - item.h);
+                    });
+                }
+                if(!linesValidForDelta(axis, delta)) {
+                    let low = 0, high = 1;
+                    for(let i = 0; i < 24; i++) {
+                        let mid = (low + high) / 2;
+                        if(linesValidForDelta(axis, delta * mid)) low = mid; else high = mid;
+                    }
+                    delta = delta * low;
+                }
+                return delta;
+            }
+            function applyGeometry(axis, delta) {
+                snapNodes.forEach(item => {
+                    let nx = item.x + (axis === 'x' && item.x >= splitX ? delta : 0);
+                    let ny = item.y + (axis === 'y' && item.y >= splitY ? delta : 0);
+                    item.node.style.left = nx + 'px'; item.node.style.top = ny + 'px';
+                });
+                let imagesChanged = false;
+                snapImages.forEach(item => {
+                    let nx = item.x + (axis === 'x' && item.x >= splitX ? delta : 0);
+                    let ny = item.y + (axis === 'y' && item.y >= splitY ? delta : 0);
+                    let sxStr = nx + 'px', syStr = ny + 'px';
+                    if(item.placement.x !== sxStr || item.placement.y !== syStr) {
+                        item.placement.x = sxStr; item.placement.y = syStr;
+                        updatePlacementStyle(imageDomById.get(item.placement.id), item.placement);
+                        imagesChanged = true;
+                    }
+                });
+                snapTexts.forEach(item => {
+                    item.text.x = item.x + (axis === 'x' && item.x >= splitX ? delta : 0);
+                    item.text.y = item.y + (axis === 'y' && item.y >= splitY ? delta : 0);
+                });
+                snapLines.forEach(item => {
+                    item.line.x1 = item.x1 + (axis === 'x' && item.x1 >= splitX ? delta : 0);
+                    item.line.y1 = item.y1 + (axis === 'y' && item.y1 >= splitY ? delta : 0);
+                    item.line.x2 = item.x2 + (axis === 'x' && item.x2 >= splitX ? delta : 0);
+                    item.line.y2 = item.y2 + (axis === 'y' && item.y2 >= splitY ? delta : 0);
+                });
+                snapAreas.forEach(item => {
+                    let nx = item.x, ny = item.y, nw = item.w, nh = item.h;
+                    if(axis === 'x') {
+                        if(item.x >= splitX) nx = item.x + delta;
+                        else if(item.x < splitX && splitX < item.x + item.w) nw = Math.max(Math.min(40, item.w), item.w + delta);
+                    } else if(axis === 'y') {
+                        if(item.y >= splitY) ny = item.y + delta;
+                        else if(item.y < splitY && splitY < item.y + item.h) nh = Math.max(Math.min(40, item.h), item.h + delta);
+                    }
+                    item.area.x = nx; item.area.y = ny; item.area.w = nw; item.area.h = nh;
+                });
+                let connectorsToUpdate = [];
+                if(lastAppliedAxis && lastAppliedAxis !== axis) connectorsToUpdate = Array.from(new Set(connectorsX.concat(connectorsY)));
+                else if(axis === 'x') connectorsToUpdate = connectorsX;
+                else if(axis === 'y') connectorsToUpdate = connectorsY;
+                else if(lastAppliedAxis === 'x') connectorsToUpdate = connectorsX;
+                else if(lastAppliedAxis === 'y') connectorsToUpdate = connectorsY;
+                lastAppliedAxis = axis;
+                if(connectorsToUpdate.length) updateLinesBatched(connectorsToUpdate);
+                if(snapAreas.length) renderAreas();
+                if(snapLines.length) renderAnnotations();
+                if(snapTexts.length) renderAnnotationTexts();
+                if(imagesChanged) renderImageLayer();
+            }
+            function hasGeometryChanged() {
+                return snapNodes.some(item => Math.abs((parseFloat(item.node.style.left) || 0) - item.x) > .001 || Math.abs((parseFloat(item.node.style.top) || 0) - item.y) > .001)
+                    || snapImages.some(item => { let d = placementDimensions(item.placement); return Math.abs(d.x - item.x) > .001 || Math.abs(d.y - item.y) > .001; })
+                    || snapTexts.some(item => Math.abs(item.text.x - item.x) > .001 || Math.abs(item.text.y - item.y) > .001)
+                    || snapLines.some(item => Math.abs(item.line.x1 - item.x1) > .001 || Math.abs(item.line.y1 - item.y1) > .001 || Math.abs(item.line.x2 - item.x2) > .001 || Math.abs(item.line.y2 - item.y2) > .001)
+                    || snapAreas.some(item => Math.abs(item.area.x - item.x) > .001 || Math.abs(item.area.y - item.y) > .001 || Math.abs(item.area.w - item.w) > .001 || Math.abs(item.area.h - item.h) > .001);
+            }
+            function renderGuide(axis, delta, clientX, clientY) {
+                if(!axis) {
+                    layer.classList.remove('dragging-x', 'dragging-y');
+                    if(guidesMounted) { bandEl.remove(); splitLineEl.remove(); leadLineEl.remove(); guidesMounted = false; }
+                    badge.style.display = 'none';
+                    return;
+                }
+                if(!guidesMounted) { layer.append(bandEl, splitLineEl, leadLineEl); guidesMounted = true; }
+                let collapse = delta < 0, strokePx = Math.max(2, Math.round(2 / zoom)) + 'px';
+                layer.classList.toggle('dragging-x', axis === 'x');
+                layer.classList.toggle('dragging-y', axis === 'y');
+                bandEl.className = 'insert-space-band' + (collapse ? ' collapse' : '');
+                splitLineEl.className = 'insert-space-line axis-' + axis + (collapse ? ' collapse' : '');
+                leadLineEl.className = 'insert-space-line axis-' + axis + (collapse ? ' collapse' : '');
+                if(axis === 'x') {
+                    let left = Math.min(splitX, splitX + delta), width = Math.abs(delta);
+                    bandEl.style.cssText = 'left:' + left + 'px;top:0;width:' + width + 'px;height:100%;';
+                    splitLineEl.style.cssText = 'left:' + splitX + 'px;border-left-width:' + strokePx + ';';
+                    leadLineEl.style.cssText = 'left:' + (splitX + delta) + 'px;border-left-width:' + strokePx + ';';
+                } else {
+                    let top = Math.min(splitY, splitY + delta), height = Math.abs(delta);
+                    bandEl.style.cssText = 'top:' + top + 'px;left:0;height:' + height + 'px;width:100%;';
+                    splitLineEl.style.cssText = 'top:' + splitY + 'px;border-top-width:' + strokePx + ';';
+                    leadLineEl.style.cssText = 'top:' + (splitY + delta) + 'px;border-top-width:' + strokePx + ';';
+                }
+                let rounded = Math.round(delta), sign = rounded > 0 ? '+' : '';
+                badge.textContent = (axis === 'x' ? '↔ ' : '↕ ') + sign + rounded + ' px' + (snapGrid ? ' 🧲' : '');
+                badge.style.display = 'block';
+                badge.style.left = Math.min(window.innerWidth - 130, Math.max(8, clientX + 16)) + 'px';
+                badge.style.top = Math.min(window.innerHeight - 36, Math.max(8, clientY - 30)) + 'px';
+            }
+            function applyPending() {
+                raf = null; let pointer = pendingPointer; pendingPointer = null;
+                if(!pointer || finished) return;
+                let screenDx = pointer.clientX - startClientX, screenDy = pointer.clientY - startClientY;
+                if(Math.hypot(screenDx, screenDy) <= 4) {
+                    lastAxis = null; applyGeometry(null, 0); renderGuide(null, 0, pointer.clientX, pointer.clientY); return;
+                }
+                let axis = Math.abs(screenDx) >= Math.abs(screenDy) ? 'x' : 'y';
+                lastAxis = axis;
+                let rawDelta = (axis === 'x' ? screenDx : screenDy) / zoom;
+                let delta = clampDelta(axis, rawDelta);
+                applyGeometry(axis, delta);
+                renderGuide(axis, delta, pointer.clientX, pointer.clientY);
+            }
+            function flushPending() { if(raf !== null) { cancelAnimationFrame(raf); raf = null; } if(pendingPointer) applyPending(); }
+            function cleanup() {
+                if(raf !== null) { cancelAnimationFrame(raf); raf = null; }
+                pendingPointer = null;
+                document.removeEventListener('mousemove', move);
+                document.removeEventListener('mouseup', up);
+                document.removeEventListener('keydown', keydown, true);
+                window.removeEventListener('blur', cancel);
+                document.body.style.userSelect = '';
+                clearInsertSpaceVisuals();
+                if(activeInsertSpaceCancel === cancel) activeInsertSpaceCancel = null;
+            }
+            function move(me) {
+                pendingPointer = { clientX:me.clientX, clientY:me.clientY };
+                if(raf === null) raf = requestAnimationFrame(applyPending);
+            }
+            function up() {
+                if(finished) return;
+                flushPending(); finished = true; cleanup();
+                renderImageLayer(); renderConnectorRouteLabels(); renderJunctionMiniTools();
+                if(hasGeometryChanged()) window.doSaveState();
+            }
+            function cancel() {
+                if(finished) return;
+                finished = true; pendingPointer = null;
+                applyGeometry(null, 0);
+                cleanup();
+                renderImageLayer(); renderConnectorRouteLabels(); renderJunctionMiniTools();
+            }
+            function keydown(ke) {
+                if(ke.key === 'Escape') { ke.preventDefault(); ke.stopPropagation(); cancel(); }
+            }
+            activeInsertSpaceCancel = cancel;
+            document.addEventListener('mousemove', move);
+            document.addEventListener('mouseup', up);
+            document.addEventListener('keydown', keydown, true);
+            window.addEventListener('blur', cancel);
+        }
         window.deleteArea = function(id) { if(areaNoteId === id) window.closeNodeNote(); annotations.areas = annotations.areas.filter(area => area.id !== id); selectionRegistry.items.delete(selectionKey('area', id)); syncSelectionVisuals(); window.doSaveState(); };
         window.toggleHlMode = function() { bd.classList.toggle('hl-mode'); };
 
@@ -1435,6 +1699,9 @@
             clone.querySelectorAll('.annotation-area.selected').forEach(area => area.classList.remove('selected'));
             let clonedAreaLayer = clone.querySelector('#annotation-area-layer'); if(clonedAreaLayer) clonedAreaLayer.classList.remove('area-editing');
             let clonedAreaButton = clone.querySelector('#area-mode-btn'); if(clonedAreaButton) clonedAreaButton.classList.remove('active');
+            let clonedInsertLayer = clone.querySelector('#insert-space-layer'); if(clonedInsertLayer) clonedInsertLayer.remove();
+            let clonedInsertBadge = clone.querySelector('#insert-space-badge'); if(clonedInsertBadge) clonedInsertBadge.remove();
+            let clonedInsertButton = clone.querySelector('#insert-space-btn'); if(clonedInsertButton) clonedInsertButton.classList.remove('active');
             let clonedPortalMenu = clone.querySelector('#portal-context-menu'); if(clonedPortalMenu) clonedPortalMenu.style.display = 'none';
             let clonedPortalConnect = clone.querySelector('#portal-connect-ui'); if(clonedPortalConnect) clonedPortalConnect.style.display = 'none';
             clone.querySelectorAll('.annotation-text-content[contenteditable="true"]').forEach(content => content.contentEditable = 'false');
@@ -1570,7 +1837,7 @@
             return state;
         }
         function applyImportedState(state) {
-            clearFitRestore(); navJumpHistory = []; closePortalContextMenu(); window.closePortalConnect();
+            clearFitRestore(); navJumpHistory = []; closePortalContextMenu(); window.closePortalConnect(); if(insertSpaceMode) window.toggleInsertSpaceMode(false);
             activeProjectId = newId('project'); revokeImageThumbUrls();
             if(state.views) {
                 if(Number.isFinite(state.views.cx)) cx = state.views.cx;
@@ -1589,7 +1856,7 @@
                 assets.push({ assetId: asset.assetId, originalPath, thumbnailPath, mimeType: asset.mimeType, thumbnailMimeType: thumb && thumb.mimeType || 'image/png', checksum: asset.checksum, originalName: asset.originalName || '' });
                 zip.file(originalPath, asset.blob); if(thumb && thumb.blob) zip.file(thumbnailPath, thumb.blob);
             }
-            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.04', createdAt: new Date().toISOString(), assets: assets };
+            let manifest = { format: MM_PROJECT_FORMAT, formatVersion: MM_PROJECT_VERSION, app: 'MindMap', appVersion: '4.05', createdAt: new Date().toISOString(), assets: assets };
             zip.file('manifest.json', JSON.stringify(manifest, null, 2));
             zip.file('mindmap.json', JSON.stringify(state));
             return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
@@ -1851,7 +2118,7 @@
             imagePlacements = cloneMindmapState(nextImages || []); renderImageLayer();
         }
         function resetTransientStateForLoad() {
-            if(activeAreaGestureCancel) activeAreaGestureCancel(); cancelActiveNodeDragForStateLoad(); clearFindHighlight(); closePortalContextMenu(); editingPortalLabel = null; connectorNavHoverId = null; selectedAnnotationId = null; selectedAnnotationTextId = null; selectedAreaId = null; editingAnnotationTextId = null; editingConnectorRouteLabel = null;
+            if(activeAreaGestureCancel) activeAreaGestureCancel(); if(activeInsertSpaceCancel) activeInsertSpaceCancel(); cancelActiveNodeDragForStateLoad(); clearFindHighlight(); closePortalContextMenu(); editingPortalLabel = null; connectorNavHoverId = null; selectedAnnotationId = null; selectedAnnotationTextId = null; selectedAreaId = null; editingAnnotationTextId = null; editingConnectorRouteLabel = null;
             nodeNoteId = null; areaNoteId = null; document.getElementById('node-note-ui').style.display = 'none'; selectionRegistry.items.clear(); selectionRegistry.primary = null; selectedImageIds.clear(); nodes.forEach(node => node.classList.remove('sel','primary-sel')); document.querySelectorAll('.connector-route-label, .junction-mini-tools').forEach(el => el.remove());
         }
         function patchCompatibleState(state, step, topology) {
@@ -2377,6 +2644,9 @@
             if(e.target.closest('#float-ui-btn')) return;
 
             if(e.button === 1 || e.button === 2) { isPan = true; px = e.clientX; py = e.clientY; }
+            else if(e.button === 0 && insertSpaceMode) {
+                e.preventDefault(); e.stopPropagation(); startInsertSpaceGesture(e);
+            }
             else if(e.button === 0 && areaEditMode && (e.target === ensureAnnotationAreaLayer() || e.target === b)) {
                 e.preventDefault(); e.stopPropagation(); clearSel(); startAreaCreation(e);
             }
@@ -2412,7 +2682,7 @@
 
         window.addEventListener('dblclick', function(e) {
             if(e.target.tagName === 'BUTTON' || e.target.closest('.sys-ui') || e.target.closest('#find-ui') || e.target.closest('#cropUI') || e.target.closest('#sys-modal') || e.target.closest('#node-note-ui') || e.target.closest('#about-ui') || e.target.closest('#image-detail-ui') || e.target.closest('#portal-connect-ui') || e.target.closest('#portal-context-menu') || e.target.closest('.mb') || e.target.closest('.connector-route-label') || e.target.closest('.portal-endpoint') || e.target.closest('.junction-mini-tools') || e.target.closest('#about-btn')) return;
-            if(areaEditMode || e.target.closest('.n') || e.target.closest('.img-float') || e.target.closest('.annotation-text')) return;
+            if(areaEditMode || insertSpaceMode || e.target.closest('.n') || e.target.closest('.img-float') || e.target.closest('.annotation-text')) return;
             let nx = (e.clientX - cx) / zoom, ny = (e.clientY - cy) / zoom; addNode(nx, ny, null); window.doSaveState();
         });
 
@@ -2504,13 +2774,17 @@
         }
 
         window.addEventListener('keydown', function(e) {
-            if(e.key === 'Escape' && document.getElementById('portal-context-menu').style.display !== 'none') { e.preventDefault(); closePortalContextMenu(); return; }
-            if(e.key === 'Escape' && document.getElementById('portal-connect-ui').style.display !== 'none') { e.preventDefault(); window.closePortalConnect(); return; }
-            if(document.getElementById('portal-connect-ui').style.display !== 'none') return;
-            if(e.key === 'Escape' && document.getElementById('about-ui').style.display !== 'none') { e.preventDefault(); window.closeAbout(); return; }
+            let portalMenuOpen = document.getElementById('portal-context-menu').style.display === 'flex';
+            let portalConnectOpen = document.getElementById('portal-connect-ui').style.display === 'flex';
+            let aboutOpen = document.getElementById('about-ui').style.display === 'flex';
+            if(e.key === 'Escape' && portalMenuOpen) { e.preventDefault(); closePortalContextMenu(); return; }
+            if(e.key === 'Escape' && portalConnectOpen) { e.preventDefault(); window.closePortalConnect(); return; }
+            if(portalConnectOpen) return;
+            if(e.key === 'Escape' && aboutOpen) { e.preventDefault(); window.closeAbout(); return; }
             if(e.key === 'Escape' && document.getElementById('image-detail-ui').classList.contains('open')) { e.preventDefault(); window.closeImageDetail(); return; }
             if(e.key === 'Escape' && (nodeNoteId || areaNoteId)) { e.preventDefault(); window.closeNodeNote(); return; }
             if(nodeNoteId || areaNoteId) return;
+            if(e.key === 'Escape' && insertSpaceMode) { e.preventDefault(); window.toggleInsertSpaceMode(false); window.showToast('↔️ ปิดโหมดแหวกพื้นที่'); return; }
             if(e.key === 'Escape' && areaEditMode) { e.preventDefault(); if(activeAreaGestureCancel) activeAreaGestureCancel(); areaEditMode = false; clearSelectionKinds(['area']); let button = document.getElementById('area-mode-btn'); if(button) button.classList.remove('active'); syncSelectionVisuals(); window.showToast('🟨 ปิดโหมด Area'); return; }
             if(e.key === 'Tab') {
                 let active = document.activeElement;
@@ -2529,6 +2803,7 @@
                 if(directional[c]) { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.selectFromPointerDirection(directional[c], e.shiftKey); return; }
                 if(c === 'Quote') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.cycleBorderColor1516(); return; }
                 if(c === 'KeyC') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.openPortalConnect(); return; }
+                if(c === 'KeyX') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.toggleInsertSpaceMode(); return; }
                 if(c === 'Backspace') { if(activeElementBlocksCanvasShortcut()) return; e.preventDefault(); window.jumpBackView(); return; }
                 if(c === 'KeyS') { e.preventDefault(); window.saveFileHTML(); }
                 if(c === 'KeyB') { e.preventDefault(); window.copyBookmark(); }

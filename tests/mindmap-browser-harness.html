@@ -1348,6 +1348,196 @@
       assertion(report, 'V4.04 Help documents Portal Link, Alt+C, and Alt+Backspace', helpText.includes('ประตูมิติ') && helpText.includes('Alt + C') && helpText.includes('Backspace'));
     }
 
+    async function runV405InsertSpaceChecks(win, report) {
+      progress('16/16 ทดสอบ V4.05: True Insert Space (แนวนอน/แนวตั้ง, ขอบคอลัมน์, Snap, Esc, Undo)');
+      const setup = win.eval(`(() => {
+        if(areaEditMode) window.toggleAreaMode();
+        if(insertSpaceMode) window.toggleInsertSpaceMode(false);
+        const stepBeforeSetup = curStep;
+        zoom = 1; cx = -15800; cy = -15800; updateTransform();
+        const col1 = { id: newId('annotation_area'), x: 16000, y: 16000, w: 400, h: 600, color: 'var(--normal-c4)', opacity: .1, name: 'Era1', description: '', note: '', fontSize: 28 };
+        const col2 = { id: newId('annotation_area'), x: 16400, y: 16000, w: 400, h: 600, color: 'var(--normal-c6)', opacity: .1, name: 'Era2', description: '', note: '', fontSize: 28 };
+        const col3 = { id: newId('annotation_area'), x: 16800, y: 16000, w: 400, h: 600, color: 'var(--normal-c9)', opacity: .1, name: 'Era3', description: '', note: '', fontSize: 28 };
+        annotations.areas.push(col1, col2, col3);
+        const div1 = { id: newId('annotation'), x1: 16400, y1: 16000, x2: 16400, y2: 16600, color: 'var(--normal-c9)' };
+        const div2 = { id: newId('annotation'), x1: 16800, y1: 16000, x2: 16800, y2: 16600, color: 'var(--normal-c9)' };
+        const hline = { id: newId('annotation'), x1: 16200, y1: 16300, x2: 17000, y2: 16300, color: 'var(--normal-c1)' };
+        annotations.lines.push(div1, div2, hline);
+        const txtLeft = { id: newId('annotation_text'), x: 16100, y: 16020, text: 'Header1', description: '', color: 'var(--normal-c9)', fontSize: 28 };
+        const txtRight = { id: newId('annotation_text'), x: 16900, y: 16020, text: 'Header3', description: '', color: 'var(--normal-c9)', fontSize: 28 };
+        annotations.texts.push(txtLeft, txtRight);
+        const nLeft = addNode(16150, 16200, null);
+        const nRight = addNode(16700, 16200, null);
+        const nBelow = addNode(16950, 16400, null);
+        const portalLine = window.createLine(nLeft.id, nRight.id, { style: 'portal' });
+        setConnectorPortalOffsets(portalLine, { n1: { dx: 70, dy: 0 }, n2: { dx: -70, dy: 0 } });
+        updateLine(portalLine);
+        const normalLine = window.createLine(nLeft.id, nBelow.id);
+        const imgRight = { id: 'im' + nid++, x: '16850px', y: '16250px', w: '120px', h: '80px', src: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', caption: '', source: '', note: '' };
+        imagePlacements.push(imgRight);
+        renderAreas(); renderAnnotations(); renderAnnotationTexts(); renderImageLayer();
+        window.doSaveState();
+        const ep2Before = document.getElementById('pep_' + portalLine.id + '_n2');
+        return {
+          stepBeforeSetup,
+          stepReady: curStep,
+          ids: { col1: col1.id, col2: col2.id, col3: col3.id, div1: div1.id, div2: div2.id, hline: hline.id, txtLeft: txtLeft.id, txtRight: txtRight.id, nLeft: nLeft.id, nRight: nRight.id, nBelow: nBelow.id, portalLine: portalLine.id, normalLine: normalLine.id, imgRight: imgRight.id },
+          portalN2LeftBefore: ep2Before ? parseFloat(ep2Before.style.left) : NaN
+        };
+      })()`);
+
+      // 1. Toggle via Alt+X while Area mode is on -> switches cleanly
+      const toggleRes = win.eval(`(() => {
+        window.toggleAreaMode();
+        const areaWasOn = areaEditMode;
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x', code: 'KeyX', altKey: true, bubbles: true, cancelable: true }));
+        const layer = document.getElementById('insert-space-layer');
+        const btn = document.getElementById('insert-space-btn');
+        return { areaWasOn, areaNow: areaEditMode, insertOn: insertSpaceMode, layerActive: Boolean(layer && layer.classList.contains('active')), btnActive: Boolean(btn && btn.classList.contains('active')) };
+      })()`);
+      assertion(report, 'Alt+X activates Insert Space mode and turns off Area mode cleanly',
+        toggleRes.areaWasOn && !toggleRes.areaNow && toggleRes.insertOn && toggleRes.layerActive && toggleRes.btnActive,
+        JSON.stringify(toggleRes));
+
+      // 2. Horizontal insert +200px at splitX=16600 (middle of col2)
+      const horiz = win.eval(`(() => {
+        const layer = document.getElementById('insert-space-layer');
+        const sx = 16600 * zoom + cx, sy = 16250 * zoom + cy;
+        layer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: sx, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, button: 0, clientX: sx + 200, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0, clientX: sx + 200, clientY: sy }));
+        const ids = ${JSON.stringify(setup.ids)};
+        const a = id => annotations.areas.find(x => x.id === id);
+        const l = id => annotations.lines.find(x => x.id === id);
+        const t = id => annotations.texts.find(x => x.id === id);
+        const n = id => parseFloat(document.getElementById(id).style.left);
+        const im = imagePlacementById(ids.imgRight);
+        const ep2 = document.getElementById('pep_' + ids.portalLine + '_n2');
+        return {
+          col1: a(ids.col1), col2: a(ids.col2), col3: a(ids.col3),
+          div1: l(ids.div1), div2: l(ids.div2), hline: l(ids.hline),
+          txtLeftX: t(ids.txtLeft).x, txtRightX: t(ids.txtRight).x,
+          nLeftX: n(ids.nLeft), nRightX: n(ids.nRight), nBelowX: n(ids.nBelow),
+          imgRightX: parseFloat(im.x),
+          portalN2Delta: ep2 ? parseFloat(ep2.style.left) - ${setup.portalN2LeftBefore} : NaN,
+          stepAfter: curStep
+        };
+      })()`);
+      assertion(report, 'horizontal Insert Space stretches straddling Area, keeps 3 columns flush, shifts all past-split objects and Portal endpoint in 1 Undo step',
+        horiz.col1.x === 16000 && horiz.col1.w === 400 &&
+        horiz.col2.x === 16400 && horiz.col2.w === 600 &&
+        horiz.col3.x === 17000 && horiz.col3.w === 400 &&
+        horiz.div1.x1 === 16400 && horiz.div2.x1 === 17000 &&
+        horiz.hline.x1 === 16200 && horiz.hline.x2 === 17200 &&
+        horiz.txtLeftX === 16100 && horiz.txtRightX === 17100 &&
+        horiz.nLeftX === 16150 && horiz.nRightX === 16900 && horiz.nBelowX === 17150 &&
+        horiz.imgRightX === 17050 && Math.abs(horiz.portalN2Delta - 200) < 1 &&
+        horiz.stepAfter === setup.stepReady + 1,
+        JSON.stringify(horiz));
+
+      // 3. Negative collapse clamps straddling Area to 40px min while staying flush
+      const collapse = win.eval(`(() => {
+        const layer = document.getElementById('insert-space-layer');
+        const sx = 16600 * zoom + cx, sy = 16250 * zoom + cy;
+        layer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: sx, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, button: 0, clientX: sx - 1000, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0, clientX: sx - 1000, clientY: sy }));
+        const ids = ${JSON.stringify(setup.ids)};
+        const col2 = annotations.areas.find(x => x.id === ids.col2), col3 = annotations.areas.find(x => x.id === ids.col3), hline = annotations.lines.find(x => x.id === ids.hline);
+        return { col2w: col2.w, flush: Math.abs((col2.x + col2.w) - col3.x) < .01, hlineLen: Math.hypot(hline.x2 - hline.x1, hline.y2 - hline.y1), noFlip: hline.x2 >= hline.x1 };
+      })()`);
+      assertion(report, 'negative collapse clamps straddling Area width to >=40px, keeps columns flush, and prevents Line inversion',
+        Math.abs(collapse.col2w - 40) < .01 && collapse.flush && collapse.hlineLen >= 24 && collapse.noFlip,
+        JSON.stringify(collapse));
+      await measured(win, () => win.doUndo()); // undo collapse
+
+      // 4. Grid Snap rounds Insert Space delta to 40px increments
+      const snapped = win.eval(`(() => {
+        snapGrid = true;
+        const layer = document.getElementById('insert-space-layer');
+        const sx = 16600 * zoom + cx, sy = 16250 * zoom + cy;
+        layer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: sx, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, button: 0, clientX: sx + 55, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0, clientX: sx + 55, clientY: sy }));
+        snapGrid = false;
+        const ids = ${JSON.stringify(setup.ids)};
+        return { col2w: annotations.areas.find(x => x.id === ids.col2).w, col3x: annotations.areas.find(x => x.id === ids.col3).x };
+      })()`);
+      assertion(report, 'Insert Space respects 40px Grid Snap increments', snapped.col2w === 640 && snapped.col3x === 17040, JSON.stringify(snapped));
+      await measured(win, () => win.doUndo()); // undo snap
+
+      // 5. Vertical Insert Space +160px at splitY=16300 stretches all 3 Areas & vertical dividers, shifts lower Node
+      const vert = win.eval(`(() => {
+        const layer = document.getElementById('insert-space-layer');
+        const sx = 16500 * zoom + cx, sy = 16300 * zoom + cy;
+        const stepBefore = curStep;
+        layer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: sx, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, button: 0, clientX: sx, clientY: sy + 160 }));
+        document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0, clientX: sx, clientY: sy + 160 }));
+        const ids = ${JSON.stringify(setup.ids)};
+        const a = id => annotations.areas.find(x => x.id === id);
+        const l = id => annotations.lines.find(x => x.id === id);
+        return {
+          h1: a(ids.col1).h, h2: a(ids.col2).h, h3: a(ids.col3).h,
+          div1y1: l(ids.div1).y1, div1y2: l(ids.div1).y2, div2y2: l(ids.div2).y2,
+          nLeftY: parseFloat(document.getElementById(ids.nLeft).style.top),
+          nBelowY: parseFloat(document.getElementById(ids.nBelow).style.top),
+          stepDelta: curStep - stepBefore
+        };
+      })()`);
+      assertion(report, 'vertical Insert Space stretches straddling Areas and vertical Timeline Lines downward and shifts lower Nodes',
+        vert.h1 === 760 && vert.h2 === 760 && vert.h3 === 760 &&
+        vert.div1y1 === 16000 && vert.div1y2 === 16760 && vert.div2y2 === 16760 &&
+        vert.nLeftY === 16200 && vert.nBelowY === 16560 && vert.stepDelta === 1,
+        JSON.stringify(vert));
+
+      // 6. Escape cancels in-progress drag cleanly (0 history), second Escape exits Insert Space mode
+      const escRes = win.eval(`(() => {
+        const layer = document.getElementById('insert-space-layer');
+        const sx = 16600 * zoom + cx, sy = 16250 * zoom + cy;
+        const stepBefore = curStep;
+        const ids = ${JSON.stringify(setup.ids)};
+        const col3Before = annotations.areas.find(x => x.id === ids.col3).x;
+        layer.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0, clientX: sx, clientY: sy }));
+        document.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, cancelable: true, button: 0, clientX: sx + 120, clientY: sy }));
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        const afterCancelX = annotations.areas.find(x => x.id === ids.col3).x;
+        const stillInMode = insertSpaceMode;
+        const stepAfterCancel = curStep;
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        return {
+          restored: afterCancelX === col3Before,
+          noHistory: stepAfterCancel === stepBefore,
+          stillInMode,
+          exitedOnSecondEsc: !insertSpaceMode && !document.getElementById('insert-space-btn').classList.contains('active')
+        };
+      })()`);
+      assertion(report, 'Escape cancels active Insert Space drag without history, and second Escape exits mode',
+        escRes.restored && escRes.noHistory && escRes.stillInMode && escRes.exitedOnSecondEsc,
+        JSON.stringify(escRes));
+
+      // 7. Undo vertical & horizontal Insert Space in single steps back to pre-test baseline
+      await measured(win, () => win.doUndo()); // undo vertical
+      await measured(win, () => win.doUndo()); // undo horizontal
+      const afterUndo = win.eval(`(() => {
+        const ids = ${JSON.stringify(setup.ids)};
+        return {
+          col2w: annotations.areas.find(x => x.id === ids.col2).w,
+          col2h: annotations.areas.find(x => x.id === ids.col2).h,
+          col3x: annotations.areas.find(x => x.id === ids.col3).x,
+          nRightX: parseFloat(document.getElementById(ids.nRight).style.left),
+          imgRightX: parseFloat(imagePlacementById(ids.imgRight).x)
+        };
+      })()`);
+      assertion(report, 'one-step Undo restores all 5 object types cleanly after Insert Space',
+        afterUndo.col2w === 400 && afterUndo.col2h === 600 && afterUndo.col3x === 16800 && afterUndo.nRightX === 16700 && afterUndo.imgRightX === 16850,
+        JSON.stringify(afterUndo));
+
+      await measured(win, () => win.doUndo()); // undo setup back to clean fixture
+      const helpText = win.document.querySelector('#about-ui .about-card').textContent;
+      assertion(report, 'V4.05 Help documents Insert Space and Alt+X', helpText.includes('แหวกพื้นที่') && helpText.includes('Alt + X'));
+    }
+
     async function runBenchmark() {
       let report;
       try {
@@ -1387,6 +1577,7 @@
         await runV402MetadataAndContextChecks(win, report);
         await runV403NoteConnectionCountChecks(win, report);
         await runV404PortalLinkChecks(win, report);
+        await runV405InsertSpaceChecks(win, report);
         report.paintFallbacks = paintFallbackCount;
         report.throttledPaints = throttledPaintCount;
         report.overall = paintFallbackCount > 0 || throttledPaintCount > 0 ? 'PARTIAL' : 'PASS';

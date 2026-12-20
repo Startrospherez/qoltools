@@ -5,16 +5,18 @@ Updated: 2026-12-20 (Asia/Bangkok)
 ## Current Baseline
 
 - Repository: `Startrospherez/qoltools`
-- Current MindMap build: **V4.04** (Portal Link bare circle + floating
-  directional route label, `Alt+C` Connect by Search, `Alt+Backspace` Jump
-  Back), built from `decoded/mindmap.html` and automated-verified on 2026-12-20
-  (181/181 checks passed on the 1,000-Node fixture; ready for quick final check
-  on home PC). Preceded by verified **V4.03** (batch connector redraw 12× faster
-  import + Node Note `📝` connection count through junctions) and tagged
-  savepoint **`mindmap-v4.02`**.
-- See the bottom of this file (`## V4.03`, `## V4.04`, and
-  `## Next Session Continuation Plan`) for exact handoff details and the V4.05
-  True Insert Space specification.
+- Current MindMap build: **V4.05** (True Insert Space single-gesture horizontal
+  & vertical space insertion/collapse via `↔️ แหวกพื้นที่` / `Alt+X`, flush
+  column boundary rules across all 5 object types, Grid Snap, Escape cancel,
+  and one-step Undo/Redo), built from `decoded/mindmap.html` and
+  automated-verified on 2026-12-20 (**189/189** checks passed on the 1,000-Node
+  fixture) and user-verified on the real 7-column map. Preceded by
+  user-verified **V4.04** (Portal Link, `Alt+C` Connect by Search,
+  `Alt+Backspace` Jump Back), user-verified **V4.03** (batch connector redraw
+  12× faster import + Node Note `📝` connection count through junctions), and
+  tagged savepoint **`mindmap-v4.02`**.
+- See the bottom of this file (`## V4.03`, `## V4.04`, `## V4.05`, and
+  `## Later Roadmap`) for exact details and queued ideas.
 - MindMap source of truth: `decoded/mindmap.html`; run `node build-tools.js` to
   regenerate `tools/mindmap.html` after source edits.
 - `D:\202607162107.zip` is the user's current largest regular test map. It
@@ -668,7 +670,7 @@ generated page and saved standalone HTML therefore stay self-contained.
 - Next planned micro-releases: **V4.04 Portal Link (ประตูมิติ + Connect by
   Search)** and **V4.05 True Insert Space**.
 
-## V4.04 Portal Link, Connect by Search, and Jump Back (Automated Verified; Ready for Final Home Check)
+## V4.04 Portal Link, Connect by Search, and Jump Back (Automated and User Verified)
 
 - Added a fourth connector style `portal` (`solid → dotted → dashed → portal`
   via `Alt` + middle-click on a connector or portal stub/circle).
@@ -700,48 +702,45 @@ generated page and saved standalone HTML therefore stay self-contained.
   pass. The full 15-suite localhost browser harness passed **181 / 181** checks
   (`0 FAIL`, `0 paintFallbacks`).
 
-## Next Session Continuation Plan (For Home PC `PCRUAMJAI`)
+## V4.05 True Insert Space (Automated and User Verified)
 
-1. **Quick visual check of V4.04 on real map:** Open `tools/mindmap.html`,
-   import the latest real map (e.g. `25691020_2317_เพิ่มสตอรี่จูฬปันถกะ.zip`),
-   and confirm the refined bare-circle `○` + floating directional route label on
-   a Portal Link feels right.
-2. **Design & implement V4.05 — True Insert Space (Single-Gesture Space Insertion):**
-   - **Real-map context:** The user's Tipitaka map is structured as 7 adjacent
-     vertical era columns (7 `areas`, 6 vertical `annotations.lines` dividers,
-     7 top `annotations.texts` headers, ~182 regular Nodes + 25 junctions).
-   - **Goal:** One simple gesture/tool to insert horizontal or vertical space at
-     any split line without manually switching into Area mode:
-     - **Horizontal insert (drag right/left from split X):**
-       - Objects strictly past the split line (Nodes, images, Floating Texts,
-         Timeline Lines, and Areas whose `left >= splitX`) **shift** by `dx`.
-       - Areas **straddling** `splitX` (`x < splitX < x + w`) **stretch** their
-         width (`w += dx`) so the era column expands cleanly while keeping all
-         columns to its right aligned.
-       - Horizontal/diagonal Timeline Lines straddling `splitX` adjust the
-         endpoint(s) past `splitX`.
-     - **Vertical insert (drag down/up from split Y):**
-       - Objects past `splitY` shift by `dy`; Areas and vertical Timeline Lines
-         straddling `splitY` stretch downward cleanly (`h += dy` / endpoint
-         past `splitY` shifts by `dy`).
-     - **Flush-column boundary rule (critical for the 7 adjacent era columns):**
-       - Straddling Area (`area.x < splitX && splitX < area.x + area.w`): stretch
-         width by `dx` (clamped to min `40 px` if pulling negative).
-       - Past-split Area (`area.x >= splitX`): shift `area.x` by `dx`.
-       - Area ending on or before `splitX` (`area.x + area.w <= splitX`): stays
-         anchored.
-       - Vertical Timeline Lines on or past `splitX` shift by `dx`; horizontal or
-         diagonal Lines adjust only endpoint(s) past `splitX` (clamped to min
-         `24 px` length). Same symmetry for vertical `splitY`.
-       - Portal Links stay intact automatically because `portalOffsets` are
-         Node-relative; redraw attached connectors/portals via `updateLinesBatched`.
-     - Supports optional Grid Snap (`40 px`), live guide line preview, `Escape`
-       cancel, and **one Undo/Redo activity** across all 5 object types.
-     - Keep `formatVersion: 1` unchanged and add full automated checks to
-       `tests/mindmap-browser-harness.html`.
-3. **Later Roadmap (Saved Ideas):**
-   - **Separate Obsidian-style Force-Directed Graph View overlay** (read-only /
-     click-to-jump overview for spotting God Nodes without moving pinned Canvas
-     coordinates).
-   - Optional semantic/group counting refinements for the `📝` Note connection
-     count if needed later.
+- Added **True Insert Space** mode (`↔️ แหวกพื้นที่` button in Align block row 3
+  and hotkey `Alt+X`), mutually exclusive with Area mode (`🟨 Area`) while
+  preserving middle/right-click pan and wheel zoom.
+- Left-dragging anywhere on Canvas auto-detects horizontal (`↔`) or vertical
+  (`↕`) axis dynamically from pointer delta, showing live dashed split/leading
+  guide lines, a shaded insert/collapse band (blue for insert, red for
+  collapse), and a floating pixel delta badge.
+- Applies exact flush-column boundary rules across all 5 object types from an
+  immutable pre-drag snapshot (zero drift on axis switch or cancel):
+  - **Areas:** straddling Areas (`x < splitX < x + w` or `y < splitY < y + h`)
+    stretch/shrink cleanly (clamped to `>= 40 px`), past-split Areas shift,
+    and anchored Areas stay fixed so adjacent era columns remain 100% flush.
+  - **Timeline Lines:** endpoints on or past the split line shift by the shared
+    clamped delta; straddling Lines stretch/shrink without inversion (clamped
+    to `>= 24 px` length).
+  - **Nodes, Images, and Floating Texts:** items with `left >= splitX` (or
+    `top >= splitY`) shift by the shared delta; attached connectors and
+    Node-relative Portal Links redraw in a single `updateLinesBatched` pass.
+- Supports 40 px `🧲 Snap`, `Escape` / window-blur drag cancel (zero history),
+  second `Escape` to exit Insert Space mode, and **one Undo/Redo activity**
+  across all 5 object types.
+- Fixed a pre-existing `Escape` key handler bug where CSS-hidden modals
+  (`#about-ui`, `#portal-context-menu`, `#portal-connect-ui`) had empty inline
+  `style.display` and swallowed the first `Escape` keypress before reaching
+  Area/Insert Space mode exit.
+- Displayed app version and Project ZIP manifest app version are `4.05`;
+  `formatVersion` remains `1`.
+- Verification on 2026-12-20: inline JavaScript parsing and `git diff --check`
+  pass; full 16-suite localhost browser harness passed **189 / 189**
+  correctness checks (`0 FAIL`, `0 paintFallbacks`, 0 console errors; headless
+  background tab throttling only affected rendered timing status `PARTIAL`).
+
+## Later Roadmap (Queued Ideas)
+
+1. **Minimap มุมจอ** (overview map showing colored Area zones and current viewport).
+2. **Spotlight / Focus Mode** (dim unrelated Nodes to highlight selected Node + connected neighbors/paths).
+3. **Internal Links / Backlinks** inside `📝 Note` (cross-reference Nodes without cluttering Canvas wires).
+4. **Multi-Tab Workspace (Google Sheets style)** in IndexedDB — tab bar stays completely hidden until the user creates an additional tab, preserving the clean single-map interface by default.
+5. **Separate Obsidian-style Force-Directed Graph View overlay** (read-only / click-to-jump overview for spotting God Nodes without moving pinned Canvas coordinates).
+6. Optional semantic/group counting refinements for the `📝` Note connection count if needed later.
