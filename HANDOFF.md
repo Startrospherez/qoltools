@@ -1,23 +1,20 @@
 # MindMap Handoff
 
-Updated: 2026-07-24 (Asia/Bangkok)
+Updated: 2026-12-20 (Asia/Bangkok)
 
 ## Current Baseline
 
 - Repository: `Startrospherez/qoltools`
-- Current MindMap build: **V3.96** (borderless background Areas and Floating
-  Text Shift axis-lock), automated and user-verified on 2026-07-24. The full
-  foreground browser harness passed with the 1,000-Node synthetic fixture
-  after regeneration from `decoded/mindmap.html`. V3.95 Canvas-scaled route
-  labels, easier Timeline Line selection, Alt-drag copy, and the complete
-  direct-copy refinement remain user-verified.
-- Latest verified baseline: V3.86 centred automatic route labels, after V3.84
-  directional route-label expansion and selected-junction mini tools, V3.83
-  route-label docking, V3.82
-  connector-control clearance, V3.81 adaptive route-label placement, V3.80
-  route-label interaction fix, V3.77 directed connectors, V3.76 Floating
-  Text, V3.74 image workflow, view/canvas refinements, and V3.75 Line
-  annotations.
+- Current MindMap build: **V4.04** (Portal Link bare circle + floating
+  directional route label, `Alt+C` Connect by Search, `Alt+Backspace` Jump
+  Back), built from `decoded/mindmap.html` and automated-verified on 2026-12-20
+  (181/181 checks passed on the 1,000-Node fixture; ready for quick final check
+  on home PC). Preceded by verified **V4.03** (batch connector redraw 12× faster
+  import + Node Note `📝` connection count through junctions) and tagged
+  savepoint **`mindmap-v4.02`**.
+- See the bottom of this file (`## V4.03`, `## V4.04`, and
+  `## Next Session Continuation Plan`) for exact handoff details and the V4.05
+  True Insert Space specification.
 - MindMap source of truth: `decoded/mindmap.html`; run `node build-tools.js` to
   regenerate `tools/mindmap.html` after source edits.
 - `D:\202607162107.zip` is the user's current largest regular test map. It
@@ -727,6 +724,17 @@ generated page and saved standalone HTML therefore stay self-contained.
        - Objects past `splitY` shift by `dy`; Areas and vertical Timeline Lines
          straddling `splitY` stretch downward cleanly (`h += dy` / endpoint
          past `splitY` shifts by `dy`).
+     - **Flush-column boundary rule (critical for the 7 adjacent era columns):**
+       - Straddling Area (`area.x < splitX && splitX < area.x + area.w`): stretch
+         width by `dx` (clamped to min `40 px` if pulling negative).
+       - Past-split Area (`area.x >= splitX`): shift `area.x` by `dx`.
+       - Area ending on or before `splitX` (`area.x + area.w <= splitX`): stays
+         anchored.
+       - Vertical Timeline Lines on or past `splitX` shift by `dx`; horizontal or
+         diagonal Lines adjust only endpoint(s) past `splitX` (clamped to min
+         `24 px` length). Same symmetry for vertical `splitY`.
+       - Portal Links stay intact automatically because `portalOffsets` are
+         Node-relative; redraw attached connectors/portals via `updateLinesBatched`.
      - Supports optional Grid Snap (`40 px`), live guide line preview, `Escape`
        cancel, and **one Undo/Redo activity** across all 5 object types.
      - Keep `formatVersion: 1` unchanged and add full automated checks to
